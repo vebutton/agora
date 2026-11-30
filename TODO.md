@@ -1,0 +1,109 @@
+# agora — ToDo
+
+> The single durable task register. Committed, so every line stays generic: people's
+> names, hosts, internal product names, credentials and customer-tied dates live in
+> `CLAUDE.local.md` and are referenced, never copied here. Build and resolution dates
+> are fine.
+
+## Rules
+- **ID:** `T-<SLUG>-<nn>`. Permanent, never reused, never renumbered. Numbered per track.
+- **Slugs** come from CLAUDE.md → Tracks, plus `PROJ` for project/repo plumbing that
+  belongs to no track. A new track is added to CLAUDE.md first, by agreement, never
+  invented here.
+- **An item is work that finishes.** Anything that recurs, or would never close, is a
+  Standing operation (section 4): no ID, no checkbox.
+- **Track and deliverable are fixed at creation.** If the deliverable changes, close the
+  item with a pointer and open a new one that references the old ID. Don't retitle.
+- **New items** append at the end of their track. Propose each one with a proposed ID
+  and wait for agreement.
+- **Closed items** stay in place, ticked: `(resolved YYYY-MM-DD: outcome)`. Move them to
+  Archive only when the resolution no longer informs current work.
+- **Item detail is current state only:** what's left, what it waits on, priority,
+  dependencies, pointers. What happened and when goes in `docs/session-state.md`.
+- **Open questions live only here** (section 3). Requirements and design docs point to
+  this section instead of keeping their own lists.
+- **This is the only durable task list.** The in-session todo tool is scratch. At end of
+  session, reconcile it into this file, and give every open or next-step line written to
+  `docs/session-state.md` an ID or an Unscheduled line, or drop it deliberately.
+- **Refer to items by ID everywhere** (CLAUDE.md, docs, commit messages), never by
+  position ("pickup item 3"). A commit that does an item's work names its ID.
+
+## 1. Items
+
+### PROJ — Project and repo plumbing
+- [ ] T-PROJ-01 Create the remote GitHub repo and push the first commit (visibility to be decided)
+
+### HERMES — Track 1: Hermes install and operations
+- [ ] T-HERMES-01 Research the current Hermes release: install method, file layout (config/memory/state), version to pin, known bad releases, dashboard pieces
+- [ ] T-HERMES-02 Operator creates the non-admin `hermes` account and installs the SSH key. Claude verifies SSH over Tailscale
+- [ ] T-HERMES-03 Install Hermes per-user under `hermes`, pinned, and record `agents/hermes/version.lock`
+- [ ] T-HERMES-04 Generate the LaunchDaemon plist (`UserName=hermes`). Operator installs it. Verify Hermes survives reboot with nobody logged in
+- [ ] T-HERMES-05 Point Hermes at the stable model alias and build the endpoint check (`shared/endpoint-check/`)
+- [ ] T-HERMES-06 Create `agents/hermes/overlay/` and the tooling that applies and verifies it, including token and loop limits
+- [ ] T-HERMES-07 Hermes smoke test: chat, tool call, cron job, Qwen via alias
+- [ ] T-HERMES-08 Upgrade routine (D13) with backup and automatic rollback, implemented for Hermes
+- [ ] T-HERMES-09 Practice upgrade and one rollback end to end, with the overlay reapplied
+- [ ] T-HERMES-10 Release and advisory watcher that alerts only on security fixes or wanted features (D10)
+
+### PIPE — Track 2: Coding pipeline
+- [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/`
+- [ ] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback)
+- [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
+- [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)
+- [ ] T-PIPE-05 Pipeline smoke test with a dummy Plane ticket
+- [ ] T-PIPE-06 First real workload ticket → PR → Discord update (closes v1 together with T-HERMES-09)
+
+## 2. Item detail
+
+### HERMES
+- **T-HERMES-01:** gates T-HERMES-03 onward. Resolves Q-A2, Q-A4, Q-A6 and verifies the
+  dashboard version and port claims in docs/requirements.md. Ask the research project as
+  well as checking upstream. Label each finding as tested or opinion.
+- **T-HERMES-04:** plist install needs admin, so it's an operator step (D4). Watch for
+  keychain and GUI-permission gotchas with a non-logged-in account.
+- **T-HERMES-06:** the overlay must exist before the first manual customisation, so nothing
+  goes unrecorded.
+
+### PIPE
+- **T-PIPE-02:** resolves O1. Also settle how Hermes reads the coder's branch to re-run tests (D20).
+- **T-PIPE-04:** depends on Q-B6 (GitHub credential type).
+
+## 3. Open questions
+Unanswered research questions (from the concept handoff):
+- **Q-A2** Hermes install method and layout: what to back up, what the overlay covers. → T-HERMES-01
+- **Q-A4** Which Hermes version to pin first, and known bad releases. → T-HERMES-01
+- **Q-A5** Hermes + Qwen via oMLX: tool-call reliability, context length, streaming, API quirks, and settings that stop token spinning and loops. → T-HERMES-06
+- **Q-A6** Which built-in monitoring and dashboard pieces are worth turning on. → T-HERMES-01
+- **Q-B1** Lessons from OpenCode testing on the work Mac. → T-PIPE-01
+- **Q-B3** (detail) How results and exit status return from OpenCode to Hermes. → T-PIPE-02
+- **Q-B4** Qwen model, quant and context settings for OpenCode, and whether one model serves both agents well. → T-PIPE-01
+- **Q-B5** Guardrails that worked in practice: caps, loop detection, filesystem and network limits for `coder`. → T-PIPE-03
+- **Q-B6** GitHub credential for Hermes: fine-grained PAT, deploy key or GitHub App. → T-PIPE-04
+- **Q-B7** Can oMLX handle Hermes plus concurrent OpenCode tasks, or should tasks queue one at a time? → T-PIPE-03
+- **Q-C1** Gateway now or later, and which one (not LiteLLM, D7). → accepted as "later" until a real need appears
+- **Q-C2** Name of the MLX monitoring tool alongside macmon. → record in CLAUDE.local.md when known
+
+Project questions:
+- **O1** How Hermes starts OpenCode: `opencode serve` under `coder` vs SSH to `coder@localhost`. → T-PIPE-02
+- **O2** Exact time and token caps per task, and what counts as "stuck". → T-PIPE-03
+- **O3** How far behind latest is acceptable before a catch-up upgrade. Low priority given D10/D12. → accepted risk for now
+- **O5** Exact watch schedule and alert wording. → T-HERMES-10
+- **O6** Backup target and retention for agent homes beyond the pre-upgrade snapshot. → T-HERMES-08
+
+## 4. Standing operations
+Recurring work: no IDs, no checkboxes, tracked by last-run date.
+
+| Operation | Cadence / trigger | Last run | Notes |
+|---|---|---|---|
+| Release and advisory check (Hermes, OpenCode) | ~weekly | — | Alert only on security fix or wanted feature (D10). Never upgrade without go-ahead. Automated by T-HERMES-10. |
+
+## 5. Unscheduled
+Ideas that came up but aren't committed work. No ID until promoted into a track.
+- Self-hosted Git (Forgejo/Gitea) (O4). Leaning VPS beside Plane (always reachable, easier backup) over the LLM host (fast and private, but down with the LLM host).
+- A review step (e.g. Claude reviewing PRs) in front of the operator's merge (O7).
+- Second agent: Pi or another (O8). Triggers extracting shared pieces (D18).
+- Model gateway in front of oMLX (several engines, per-agent keys or budgets) (D7, Q-C1).
+- Single health view across all agents (D8), once there's more than one agent to view.
+
+## 6. Archive
+Closed items whose resolution no longer informs current work.
