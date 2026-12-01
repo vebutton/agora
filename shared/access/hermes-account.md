@@ -21,14 +21,10 @@ Host agora-hermes-ts
 
 ## 2. On the LLM host, as an admin user
 ```sh
-# Create a standard (non-admin) user, no password flag
-sudo sysadminctl -addUser hermes
-sudo createhomedir -c -u hermes
-
-# Lock it to SSH-key login only (replaces the blank password with "no password allowed")
+# Service-account pattern; the reasons for each line are in macos-service-accounts.md
+sudo sysadminctl -addUser hermes -fullName "Hermes Agent" -shell /bin/zsh -home /Users/hermes
+ls -ld /Users/hermes || sudo createhomedir -c -u hermes
 sudo dscl . -create /Users/hermes Password '*'
-
-# Hide it from the login window (optional, it's a service account)
 sudo dscl . -create /Users/hermes IsHidden 1
 
 # Confirm it is NOT an admin (expect "hermes is not a member of admin")
