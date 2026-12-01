@@ -31,7 +31,7 @@
 ## 1. Items
 
 ### PROJ — Project and repo plumbing
-- [ ] T-PROJ-01 Create the remote GitHub repo and push the first commit (visibility to be decided)
+- [x] T-PROJ-01 Create the remote GitHub repo and push the first commit (resolved 2026-11-30: public at vebutton/agora)
 
 ### HERMES — Track 1: Hermes install and operations
 - [ ] T-HERMES-01 Research the current Hermes release: install method, file layout (config/memory/state), version to pin, known bad releases, dashboard pieces
