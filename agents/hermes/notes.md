@@ -6,9 +6,9 @@
 > Upstream: github.com/NousResearch/hermes-agent · docs: hermes-agent.nousresearch.com/docs
 
 ## Version to pin (Q-A4)
-- **Pin: v0.23.5**, tag commit `bdd68e2233fe0c62552221558be6aab7b72f1e71` (released
-  2026-11-28, "Latest"). **[upstream]** Resolve with `git rev-parse v0.23.5^{commit}` at install
-  time and record that SHA in `version.lock`.
+- **Pin: v0.23.5**, confirmed by the operator 2026-11-30. Commit
+  `a428f5344f777ccafe389c79d5b09384abef1437`. The tag is annotated, and the tag object is
+  `bdd68e22…`, which is **not** the commit. Released 2026-11-28. See `version.lock`. **[tested]**
 - **Floor: ≥ v0.23.2.** GHSA-p22p-9ph6-gmrh (CVE-2026-130164, High) affects 0.21.6 to <0.23.2.
   CVE-2026-71963 (malicious-repo `core.fsmonitor` RCE) affects 0.18.2 to 0.21.0. **[upstream]**
 - Open v0.23.5 regressions as of 2026-11-30 are Desktop, Gemini and Telegram issues, which
@@ -36,6 +36,27 @@
   the gateway from our own LaunchDaemon (D3), so use `--non-interactive`. **[opinion]**
 - Our install (T-HERMES-03): `install.sh --commit <sha> --non-interactive --skip-browser
   --skip-computer-use`, run as `hermes` over SSH. **[opinion]**
+
+## Install as done (T-HERMES-03, 2026-11-30) **[tested]**
+- Installer taken from the tag (`scripts/install.sh@v0.23.5`; identical to the website copy that
+  day), copied to `~hermes/agora/`, sha256 checked, run over SSH as `hermes` with the flags in
+  `version.lock`. Exit 0, no warnings, took a few minutes. No sudo was needed.
+- Result: `hermes --version` → `v0.23.5 · stable · local a428f5344f77`, checkout detached and
+  clean. `~/.local/bin` was added to PATH in `.zshrc`/`.zprofile`. `~/.hermes` is 2.9 GB.
+- Nothing started and no LaunchAgent was created (`--non-interactive` skips `gateway install`).
+- Leftover empty `~/.hermes/.hermes-update-in-progress.lock` with no process holding it. It's
+  harmless, but **check it before any upgrade.**
+- The default config was saved as `baseline/config.v0.23.5.yaml` (no secrets) so the overlay can be diffed against it.
+- Defaults that matter, for the overlay (T-HERMES-06):
+  - `model.default: anthropic/claude-opus-4.6` is a placeholder with no key set. It needs pointing at the alias (T-HERMES-05).
+  - `updates.check: true` → set to false.
+  - `telemetry.shared_metrics.enabled: false` is already off. Pin it explicitly anyway.
+  - The **skill curator** is on, and its first pass runs ~7 days after install. It changes
+    agent-created skills in the background, which clashes with D12. Decide: `hermes curator pause` or keep.
+  - `tool_loop_guardrails` exists: warnings on, hard stop on only when non-interactive. This is
+    the starting point for loop limits.
+  - 44 bundled skills, including `imessage`, `findmy`, `apple-notes` and `apple-reminders`. Decide which to disable.
+  - `.env` holds only the default tool settings, no secrets yet.
 
 ## Layout under `HERMES_HOME` (`~hermes/.hermes`) — backup and overlay scope
 | Path | What | Back up | Overlay |

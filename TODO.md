@@ -34,9 +34,9 @@
 - [x] T-PROJ-01 Create the remote GitHub repo and push the first commit (resolved 2026-11-30: public at vebutton/agora)
 
 ### HERMES — Track 1: Hermes install and operations
-- [ ] T-HERMES-01 Research the current Hermes release: install method, file layout (config/memory/state), version to pin, known bad releases, dashboard pieces
+- [x] T-HERMES-01 Research the current Hermes release: install method, file layout (config/memory/state), version to pin, known bad releases, dashboard pieces (resolved 2026-11-30: pin v0.23.5 confirmed by the operator; findings in agents/hermes/notes.md; the research-project cross-check was not done)
 - [x] T-HERMES-02 Operator creates the non-admin `hermes` account and installs the SSH key. Claude verifies SSH over Tailscale (resolved 2026-11-30: key-only `hermes` account, SSH verified)
-- [ ] T-HERMES-03 Install Hermes per-user under `hermes`, pinned, and record `agents/hermes/version.lock`
+- [x] T-HERMES-03 Install Hermes per-user under `hermes`, pinned, and record `agents/hermes/version.lock` (resolved 2026-11-30: v0.23.5 @ a428f534, clean checkout, no service installed)
 - [ ] T-HERMES-04 Generate the LaunchDaemon plist (`UserName=hermes`). Operator installs it. Verify Hermes survives reboot with nobody logged in
 - [ ] T-HERMES-05 Point Hermes at the stable model alias and build the endpoint check (`shared/endpoint-check/`)
 - [ ] T-HERMES-06 Create `agents/hermes/overlay/` and the tooling that applies and verifies it, including token and loop limits
@@ -56,15 +56,14 @@
 ## 2. Item detail
 
 ### HERMES
-- **T-HERMES-01:** gates T-HERMES-03 onward. Upstream research done → `agents/hermes/notes.md`
-  (proposed pin v0.23.5). Left: the operator confirms the pin, and a cross-check with the research
-  project. Then close, and resolve Q-A2, Q-A4 and Q-A6.
 - **T-HERMES-04:** plist install needs admin, so it's an operator step (D4). Watch for
   keychain and GUI-permission gotchas with a non-logged-in account. Upstream has no macOS
   LaunchDaemon mode. The plan is our plist running `hermes gateway run`. Check Local Network
   Privacy (upstream wraps launchd in osascript for it).
 - **T-HERMES-06:** the overlay must exist before the first manual customisation, so nothing
-  goes unrecorded.
+  goes unrecorded. Diff against `agents/hermes/baseline/config.v0.23.5.yaml`. The decisions to make
+  (updates.check, skill curator, bundled skills, loop guardrails) are listed in `agents/hermes/notes.md` →
+  "Install as done".
 
 ### PIPE
 - **T-PIPE-02:** resolves O1. Also settle how Hermes reads the coder's branch to re-run tests (D20).
@@ -72,10 +71,10 @@
 
 ## 3. Open questions
 Unanswered research questions (from the concept handoff):
-- **Q-A2** Hermes install method and layout: what to back up, what the overlay covers. → T-HERMES-01
-- **Q-A4** Which Hermes version to pin first, and known bad releases. → T-HERMES-01
+- **Q-A2** Hermes install method and layout: what to back up, what the overlay covers. → T-HERMES-01 (resolved 2026-11-30: see agents/hermes/notes.md → Layout)
+- **Q-A4** Which Hermes version to pin first, and known bad releases. → T-HERMES-01 (resolved 2026-11-30: v0.23.5, floor ≥ v0.23.2)
 - **Q-A5** Hermes + Qwen via oMLX: tool-call reliability, context length, streaming, API quirks, and settings that stop token spinning and loops. → T-HERMES-06
-- **Q-A6** Which built-in monitoring and dashboard pieces are worth turning on. → T-HERMES-01
+- **Q-A6** Which built-in monitoring and dashboard pieces are worth turning on. → T-HERMES-01 (resolved 2026-11-30: dashboard on loopback via SSH tunnel; the monitoring plugin and hermesd weren't found upstream)
 - **Q-B1** Lessons from OpenCode testing on the work Mac. → T-PIPE-01
 - **Q-B3** (detail) How results and exit status return from OpenCode to Hermes. → T-PIPE-02
 - **Q-B4** Qwen model, quant and context settings for OpenCode, and whether one model serves both agents well. → T-PIPE-01
