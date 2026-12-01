@@ -54,11 +54,38 @@
   - `model.default: anthropic/claude-opus-4.6` is a placeholder with no key set. It needs pointing at the alias (T-HERMES-05).
   - `updates.check: true` → set to false.
   - `telemetry.shared_metrics.enabled: false` is already off. Pin it explicitly anyway.
-  - The **skill curator** is on, and its first pass runs ~7 days after install. It changes
-    agent-created skills in the background, which clashes with D12. Decide: `hermes curator pause` or keep.
-  - `tool_loop_guardrails` exists: warnings on, hard stop on only when non-interactive. This is
-    the starting point for loop limits.
-  - 44 bundled skills, including `imessage`, `findmy`, `apple-notes` and `apple-reminders`. Decide which to disable.
+  - **Skill curator → `curator.enabled: false`** (operator decision 2026-11-30). How it works
+    (`agent/curator.py`): it's on by default and runs when the gateway has been idle for 2h or
+    more, at most every 7 days. The first pass is deferred one interval. A deterministic prune marks
+    skills stale after 14 days unused and archives them (recoverable) after 30. Pinned, cron-referenced,
+    locked and (by default) bundled skills are exempt. The LLM consolidation pass, which can rewrite
+    agent-created skills, is a separate switch and off by default (`curator.consolidate`). It's disabled
+    because the skill set would drift on a timer, outside the repo. Revisit once Hermes has its own skills.
+  - **Loop limits** (operator decision 2026-11-30; values are provisional, to tune against Qwen
+    in Q-A5 and finish in T-PIPE-03):
+    `tool_loop_guardrails.hard_stop_enabled: true` (default false). The code treats `cli`, `tui`,
+    `desktop`, `acp`, **`subagent`** and **`api_server`** as "attended", so without this they get no
+    hard stop. Thresholds stay at their defaults: warn 2/3/2, stop 5/8/5. `loop_caps.max_web_searches: 10`
+    (default 50), `loop_caps.max_subagents: 3` (50), `agent.max_turns: 60` (500),
+    `agent.run_budget_seconds: 1800` (unset). The guardrails catch only repetition, not wandering,
+    which is why the turn limit and time limit are the backstops (`agent/tool_guardrails.py`).
+  - **Bundled skills → keep 5, disable the other 39** via `skills.disabled` (operator decision
+    2026-11-30). Keep: `github`, `systematic-debugging`, `test-driven-development`,
+    `requesting-code-review`, `codebase-inspection`. `claude-code` can be re-enabled later if we
+    want to try it. `hermes update` re-seeds bundled skills and **new ones start enabled**, so
+    the overlay check must flag any skill that's in neither the keep list nor the disabled list.
+    Don't use `hermes skills config` (interactive) or `opt-out` (leaves existing skills in place).
+  - **Skill self-creation → `skills.creation_nudge_interval: 0`** (operator decision 2026-11-30).
+    It isn't a prompt hint. After every N tool iterations, a background review run on the main
+    model (Qwen) creates or edits skills via `skill_manage` (`agent/review_signals.py`,
+    `turn_finalizer.py`). It's off for v1 because of the extra GPU load and because behaviour would
+    drift outside the repo. Later option: let it propose skills, review them, commit the good ones to the overlay.
+  - **Memory → `memory.memory_enabled: true`, `memory.nudge_interval: 0`,
+    `memory.user_profile_enabled: false`** (operator decision 2026-11-30). `MEMORY.md` (≤2200 chars)
+    and `USER.md` (≤1375) are injected into every prompt. They're written by the `memory` tool during
+    a turn, or by a background Qwen review every N user turns (now off). The agent keeps its own notes.
+    Operator preferences live in overlay-managed files, not `USER.md`. The overlay check shows
+    `MEMORY.md` in its status output but doesn't enforce it (agent-owned, backed up, not overlay).
   - `.env` holds only the default tool settings, no secrets yet.
 
 ## Never run

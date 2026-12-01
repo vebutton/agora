@@ -105,6 +105,7 @@ Ideas that came up but aren't committed work. No ID until promoted into a track.
 - Second agent: Pi or another (O8). Triggers extracting shared pieces (D18).
 - Model gateway in front of oMLX (several engines, per-agent keys or budgets) (D7, Q-C1).
 - Single health view across all agents (D8), once there's more than one agent to view.
+- Try Hermes's bundled `simplify-code` skill (parallel 4-agent cleanup) on a real change. The operator used something similar in an earlier Claude-based coding agent. Also: re-enabling the `claude-code` skill as an alternative coder.
 
 ## 6. Archive
 Closed items whose resolution no longer informs current work.
