@@ -1,0 +1,112 @@
+# Hermes — operating notes
+
+> Findings from T-HERMES-01 (2026-11-30). Labels: **[upstream]** = official docs, release
+> notes or source code, read but not yet run on the LLM host. **[tested]** = verified on the
+> LLM host. **[opinion]** = our judgement. Nothing here is [tested] yet.
+> Upstream: github.com/NousResearch/hermes-agent · docs: hermes-agent.nousresearch.com/docs
+
+## Version to pin (Q-A4)
+- **Pin: v0.23.5**, tag commit `bdd68e2233fe0c62552221558be6aab7b72f1e71` (released
+  2026-11-28, "Latest"). **[upstream]** Resolve with `git rev-parse v0.23.5^{commit}` at install
+  time and record that SHA in `version.lock`.
+- **Floor: ≥ v0.23.2.** GHSA-p22p-9ph6-gmrh (CVE-2026-130164, High) affects 0.21.6 to <0.23.2.
+  CVE-2026-71963 (malicious-repo `core.fsmonitor` RCE) affects 0.18.2 to 0.21.0. **[upstream]**
+- Open v0.23.5 regressions as of 2026-11-30 are Desktop, Gemini and Telegram issues, which
+  don't apply to us. Watch #161848 (`/model` live switch between custom providers sends the
+  wrong credential). We use one provider, so it shouldn't bite. **[upstream + opinion]**
+- **Release pace:** a stable release roughly every 4 to 7 days, plus nightly canaries.
+  "Patch" releases are big: v0.23.4 → v0.23.5 is about 1,260 commits and 338 PRs, and the
+  curated notes are deferred to v0.24.0. **Treat every release as a minor upgrade.** This
+  supports D10 (stay pinned). **[upstream + opinion]**
+- The public advisory page was dropped in v0.14.0. The GitHub advisories API still lists
+  GHSAs (`gh api repos/NousResearch/hermes-agent/security-advisories`), so T-HERMES-10 can
+  use that. **[upstream]**
+
+## Install method (Q-A2)
+- Official route: `curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash`. It
+  makes a git checkout, uses a pinned `uv` (0.13.5, digest-checked) and builds a managed Python
+  env. brew, pip, `uv tool install` and AUR installs are **unsupported**. Apple Silicon only. **[upstream]**
+- Useful flags: `--commit SHA` (pin), `--channel stable|main`, `--hermes-home PATH`, `--dir PATH`,
+  `--non-interactive`/`--skip-setup`, `--skip-browser`, `--skip-computer-use`, `--json`.
+  **[upstream: install.sh]**
+- The installer does **not** need sudo on macOS, but it needs git. If `/usr/bin/git` is only the
+  Command Line Tools stub, it tries `brew install git` or Apple's CLT dialog. Neither works as a
+  non-admin headless user, so **CLT must already be on the LLM host.** **[upstream + opinion]**
+- The interactive install ends with `hermes gateway install` (a LaunchAgent). **Skip this.** We run
+  the gateway from our own LaunchDaemon (D3), so use `--non-interactive`. **[opinion]**
+- Our install (T-HERMES-03): `install.sh --commit <sha> --non-interactive --skip-browser
+  --skip-computer-use`, run as `hermes` over SSH. **[opinion]**
+
+## Layout under `HERMES_HOME` (`~hermes/.hermes`) — backup and overlay scope
+| Path | What | Back up | Overlay |
+|---|---|---|---|
+| `hermes-agent/` | code checkout (git) | no, re-checkout by SHA | patches only, if ever |
+| `installs/<key>`, `tools/` | managed Python envs, pinned uv | no, rebuilt | — |
+| `config.yaml` | all settings | yes | **yes** (the main overlay target) |
+| `.env`, `auth.json` | secrets, OAuth | yes (backup is local, never in repo) | no (record locations only) |
+| `SOUL.md` | persona | yes | yes |
+| `memories/` (`MEMORY.md`, `USER.md`) | agent memory | yes | no (agent-written) |
+| `skills/`, `plugins/` | skills and plugins | yes | the list of what's installed and enabled |
+| `cron/jobs.json` | scheduled jobs | yes | yes, for jobs we define |
+| `sessions/`, `state.db` | session history and state | yes | no |
+| `logs/` | agent, errors, gateway, update logs | no | — |
+| `state-snapshots/` | pre-update snapshots | — | — |
+**[upstream: docs]** The exact path of `state.db` isn't stated. Confirm on the host.
+- Built-in backup: `hermes backup [--quick] [--keep N]` → zip, restore with `hermes import <zip>`.
+  It excludes the code checkout, envs and caches. Our D13 backup = `hermes backup` + the checkout SHA. **[upstream]**
+
+## Update and rollback mechanics (feeds T-HERMES-08)
+- `hermes update` follows the stable channel by default. It has `--check`, `--plan`, `--backup`
+  and `--no-gateway-restart`. There's no `--tag`. Pinned upgrade = `git checkout <new sha>`
+  in `hermes-agent/`, then whatever rebuilds the env. **Find out what `hermes update` runs
+  after the pull before T-HERMES-08.** **[upstream + open]**
+- Rollback isn't a single command. Stop the gateway, check out the old release, restore a
+  snapshot or `hermes import`. **Warning:** once a newer release has written `state.db`, an
+  older release may refuse it, so the pre-upgrade backup is mandatory. **[upstream]**
+- Updates run only when asked (CLI, desktop button, `/update` in chat, or the dashboard's
+  **Update now** button). Plugins don't auto-update unless `plugins.auto_update` is switched on.
+  **Overlay must set:** `updates.check: false`, plugin auto-update off, and block `/update` and
+  the dashboard update button if possible (D2: agents never upgrade themselves). **[upstream + opinion]**
+
+## Service on macOS (affects T-HERMES-04)
+- `hermes gateway install` makes a per-user **LaunchAgent** (`ai.hermes.gateway`), so it
+  doesn't start without a login. Upstream documents **no LaunchDaemon or system mode on macOS**
+  (`--system` is Linux only). **[upstream]**
+- Plan: our LaunchDaemon (`UserName=hermes`) runs `hermes gateway run` in the foreground with
+  `HERMES_HOME` set. **[opinion]**
+- Upstream runs its launchd gateway via `/usr/bin/osascript` to satisfy macOS **Local
+  Network Privacy**. Under a LaunchDaemon, check that loopback to oMLX and the Tailscale route to
+  the VPS work. This is a risk for T-HERMES-04, and the keychain is undocumented too. **[upstream + open]**
+
+## Dashboard and monitoring (Q-A6)
+- `hermes dashboard`: default `127.0.0.1:9119`, `--no-open`. Confirmed **[upstream]**. Loopback has
+  no auth. Any non-loopback bind requires auth (fail-closed). Pages: status, chat, config,
+  keys, sessions, logs, analytics, cron, profiles, skills, MCP, webhooks, channels, system.
+- Hermes never installs a service for the dashboard. Which version introduced it isn't stated,
+  so the "v0.16+" claim is unverified but moot at v0.23.5.
+- **Not found upstream:** the monitoring plugin (tokens/s, GPU, thermal) and `hermesd`. Treat
+  both as unverified third-party. Upstream has `/api/status` and `/api/system/stats`, plus Langfuse.
+- Recommendation: keep the dashboard on loopback and reach it over an SSH tunnel
+  (`ssh -L 9119:127.0.0.1:9119`). Its **Update now** button is a D2 risk. Use `/api/status`
+  for the endpoint/health check. Don't serve it on the tailnet in v1. **[opinion]**
+
+## Telemetry
+- The FAQ says no telemetry. The source has opt-in "shared metrics": on only if
+  `telemetry.shared_metrics.enabled: true`. The installer writes a local receipt, which is
+  discarded while metrics are off. **Overlay pins it false explicitly.** **[upstream: source]**
+- Other outbound calls: a passive GitHub update check every 24h (`updates.check`). **[upstream]**
+
+## Model and limits (feeds T-HERMES-05/06, partial Q-A5)
+- Custom endpoint: `model.provider: custom`, `model.default: <alias>`, `model.base_url`,
+  `model.context_length`. Or a named `providers.<name>` entry. Upstream has a Mac guide
+  covering **oMLX** (default `http://127.0.0.1:8000`). **[upstream]**
+- Hermes needs **≥ 64k context** for agent use. **[upstream]**
+- Limits to put in the overlay: `agent.max_turns` (docs disagree with `HERMES_MAX_ITERATIONS`=500),
+  `agent.run_budget_seconds` (off by default), `agent.api_max_retries`, `agent.auto_recovery_cycles`,
+  `providers.<id>.request_timeout_seconds`, and the `compression.*` settings. The built-in repetition
+  guard only cuts in after ~130k characters, which is too loose for us. **[upstream + opinion]**
+
+## Still open
+- Cross-check with the research project (Q-A2/A4/A6 + Q-A5 practice).
+- What `hermes update` does after `git pull` (env rebuild step), for a pinned upgrade.
+- Exact `state.db` path; LNP and keychain behaviour under a LaunchDaemon.

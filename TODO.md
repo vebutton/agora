@@ -56,11 +56,15 @@
 ## 2. Item detail
 
 ### HERMES
-- **T-HERMES-01:** gates T-HERMES-03 onward. Resolves Q-A2, Q-A4, Q-A6 and verifies the
-  dashboard version and port claims in docs/requirements.md. Ask the research project as
-  well as checking upstream. Label each finding as tested or opinion.
+- **T-HERMES-01:** gates T-HERMES-03 onward. Upstream research done → `agents/hermes/notes.md`
+  (proposed pin v0.23.5). Left: the operator confirms the pin, and a cross-check with the research
+  project. Then close, and resolve Q-A2, Q-A4 and Q-A6.
+- **T-HERMES-02:** operator commands in `shared/access/hermes-account.md`. Needs Command Line
+  Tools on the LLM host (the installer needs real git and can't install it without admin).
 - **T-HERMES-04:** plist install needs admin, so it's an operator step (D4). Watch for
-  keychain and GUI-permission gotchas with a non-logged-in account.
+  keychain and GUI-permission gotchas with a non-logged-in account. Upstream has no macOS
+  LaunchDaemon mode. The plan is our plist running `hermes gateway run`. Check Local Network
+  Privacy (upstream wraps launchd in osascript for it).
 - **T-HERMES-06:** the overlay must exist before the first manual customisation, so nothing
   goes unrecorded.
 
