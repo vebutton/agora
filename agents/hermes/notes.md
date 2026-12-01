@@ -41,7 +41,10 @@
 - Installer taken from the tag (`scripts/install.sh@v0.23.5`; identical to the website copy that
   day), copied to `~hermes/agora/`, sha256 checked, run over SSH as `hermes` with the flags in
   `version.lock`. Exit 0, no warnings, took a few minutes. No sudo was needed.
-- Result: `hermes --version` → `v0.23.5 · stable · local a428f5344f77`, checkout detached and
+- **Always call Hermes by full path: `/Users/hermes/.local/bin/hermes`** (operator decision 2026-11-30).
+  A command run directly over ssh only reads `~/.zshenv`, and the installer's PATH line is in
+  `.zshrc`/`.zprofile`. Tooling and the plist must not depend on shell startup files.
+- Result: `~/.local/bin/hermes --version` → `v0.23.5 · stable · local a428f5344f77`, checkout detached and
   clean. `~/.local/bin` was added to PATH in `.zshrc`/`.zprofile`. `~/.hermes` is 2.9 GB.
 - Nothing started and no LaunchAgent was created (`--non-interactive` skips `gateway install`).
 - Leftover empty `~/.hermes/.hermes-update-in-progress.lock` with no process holding it. It's
@@ -109,7 +112,7 @@
 - `hermes gateway install` makes a per-user **LaunchAgent** (`ai.hermes.gateway`), so it
   doesn't start without a login. Upstream documents **no LaunchDaemon or system mode on macOS**
   (`--system` is Linux only). **[upstream]**
-- Plan: our LaunchDaemon (`UserName=hermes`) runs `hermes gateway run` in the foreground with
+- Plan: our LaunchDaemon (`UserName=hermes`) runs `/Users/hermes/.local/bin/hermes gateway run` in the foreground with
   `HERMES_HOME` set. **[opinion]**
 - Upstream runs its launchd gateway via `/usr/bin/osascript` to satisfy macOS **Local
   Network Privacy**. Under a LaunchDaemon, check that loopback to oMLX and the Tailscale route to
