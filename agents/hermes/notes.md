@@ -58,6 +58,22 @@
   - 44 bundled skills, including `imessage`, `findmy`, `apple-notes` and `apple-reminders`. Decide which to disable.
   - `.env` holds only the default tool settings, no secrets yet.
 
+## Never run
+- **`hermes doctor --fix`.** The research project says it silently drops config fields it
+  doesn't recognise (2026-11-30, the research project was told our pin is v0.23.5). **[research
+  project, not confirmed upstream]** No upstream issue describes exactly this, but the area is buggy.
+  Open issues as of 2026-11-30:
+  - #123557: reports "Config migrated" for a config it refused to migrate.
+  - #119658: `migrate_config` stamps `_config_version` even when a step failed.
+  - #132178: on macOS, its tests replace the checkout's `venv/bin/python`.
+  - #31780: doesn't fix the `custom_providers` structure.
+  - #67106: leaves native-provider model IDs vendor-prefixed.
+  Plain `hermes doctor` (read-only) is fine for diagnosis. **[opinion]**
+- **Same risk on upgrade:** `hermes update` and the installer run a config migration
+  ("Checking configuration for new options"). After any upgrade, the overlay verify step must
+  diff `config.yaml` against what the overlay expects and fail on any missing key, not only check
+  values (T-HERMES-06/08). **[opinion]**
+
 ## Layout under `HERMES_HOME` (`~hermes/.hermes`) — backup and overlay scope
 | Path | What | Back up | Overlay |
 |---|---|---|---|
