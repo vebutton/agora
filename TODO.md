@@ -60,6 +60,12 @@
   keychain and GUI-permission gotchas with a non-logged-in account. Upstream has no macOS
   LaunchDaemon mode. The plan is our plist running `hermes gateway run`. Check Local Network
   Privacy (upstream wraps launchd in osascript for it).
+- **T-HERMES-05:** oMLX serves on `:8000` (all interfaces) and requires an API key. There's no alias
+  yet. The current model is `Qwen3.8-Flash-Next-4bit` (vlm, ~104 GB). Waiting on the operator for:
+  (1) the model choice, since the research project may propose a different one, then create the alias;
+  (2) the oMLX key, which the operator puts in `~hermes/.hermes/.env` (Claude gives the exact command;
+  per-agent keys only if oMLX supports them); (3) the configured context length (≥64k needed);
+  (4) whether binding `:8000` to all interfaces is intentional.
 - **T-HERMES-06:** the overlay must exist before the first manual customisation, so nothing
   goes unrecorded. Diff against `agents/hermes/baseline/config.v0.23.5.yaml`. The decisions to make
   (updates.check, skill curator, bundled skills, loop guardrails) are listed in `agents/hermes/notes.md` →
