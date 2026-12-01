@@ -108,8 +108,8 @@ Date: 2026-11-30
 
 **Last (2026-11-30):** Hermes v0.23.5 installed and pinned under `hermes` (T-HERMES-01/02/03 closed).
 Overlay decisions made but **not applied**: see `agents/hermes/notes.md` → "Install as done".
-Hermes is not running and has no model configured. All commits are on local branch
-`chore/t-proj-01-resolved` (not pushed). Ask the operator whether to push and open a PR, or merge.
+Hermes is not running and has no model configured. All work is in PR #1
+(`chore/t-proj-01-resolved` → `main`), awaiting the operator's review and merge. Check its state first.
 
 **Next session — pick up here:**
 1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md and `agents/hermes/notes.md`.
