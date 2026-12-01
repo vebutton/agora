@@ -35,7 +35,7 @@
 
 ### HERMES — Track 1: Hermes install and operations
 - [ ] T-HERMES-01 Research the current Hermes release: install method, file layout (config/memory/state), version to pin, known bad releases, dashboard pieces
-- [ ] T-HERMES-02 Operator creates the non-admin `hermes` account and installs the SSH key. Claude verifies SSH over Tailscale
+- [x] T-HERMES-02 Operator creates the non-admin `hermes` account and installs the SSH key. Claude verifies SSH over Tailscale (resolved 2026-11-30: key-only `hermes` account, SSH verified)
 - [ ] T-HERMES-03 Install Hermes per-user under `hermes`, pinned, and record `agents/hermes/version.lock`
 - [ ] T-HERMES-04 Generate the LaunchDaemon plist (`UserName=hermes`). Operator installs it. Verify Hermes survives reboot with nobody logged in
 - [ ] T-HERMES-05 Point Hermes at the stable model alias and build the endpoint check (`shared/endpoint-check/`)
@@ -59,8 +59,6 @@
 - **T-HERMES-01:** gates T-HERMES-03 onward. Upstream research done → `agents/hermes/notes.md`
   (proposed pin v0.23.5). Left: the operator confirms the pin, and a cross-check with the research
   project. Then close, and resolve Q-A2, Q-A4 and Q-A6.
-- **T-HERMES-02:** operator commands in `shared/access/hermes-account.md`. Needs Command Line
-  Tools on the LLM host (the installer needs real git and can't install it without admin).
 - **T-HERMES-04:** plist install needs admin, so it's an operator step (D4). Watch for
   keychain and GUI-permission gotchas with a non-logged-in account. Upstream has no macOS
   LaunchDaemon mode. The plan is our plist running `hermes gateway run`. Check Local Network

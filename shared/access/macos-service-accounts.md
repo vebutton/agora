@@ -11,7 +11,8 @@ sudo sysadminctl -addUser <agent> -fullName "<Full Name>" -shell /bin/zsh -home 
 ls -ld /Users/<agent> || sudo createhomedir -c -u <agent>
 sudo dscl . -create /Users/<agent> Password '*'
 sudo dscl . -create /Users/<agent> IsHidden 1
-dsmemberutil checkmembership -U <agent> -G admin      # expect: "... is not a member of admin"
+dsmemberutil checkmembership -U <agent> -G admin      # expect: "user is not a member of the group"
+sudo dseditgroup -o edit -a <agent> -t user com.apple.access_ssh
 ```
 Then install an SSH key for it (see the per-agent file, e.g. `hermes-account.md`).
 
@@ -23,6 +24,14 @@ Then install an SSH key for it (see the per-agent file, e.g. `hermes-account.md`
 | `Password '*'` | Without a password flag the account has a **blank** password. `*` means "no password matches", so the login window, screen sharing, `su` and SSH-password login are all closed. **An SSH key is the only way in.** |
 | `IsHidden 1` | Keeps the account off the login window. Cosmetic, plus one less thing to click by mistake. |
 | `checkmembership … admin` | Proves the account isn't an admin. |
+| `com.apple.access_ssh` | **Required on the LLM host.** Remote Login there is limited to listed users. Without this, sshd accepts the key and then drops the connection (`pam_sacl: denying … failed service ACL check`). |
+
+`Password '*'` works with key login: it was ruled out as a cause of the first-login failure (2026-11-30).
+`sysadminctl` also adds the user to `com.apple.sharepoint.group.1` (File Sharing). That's
+harmless because there's no password to authenticate with.
+
+**Debugging SSH:** sshd logs under `sshd-session` (OpenSSH 10), so use
+`log show --last 10m --predicate 'process BEGINSWITH "sshd"' --info | grep -i <agent>`.
 
 ## Effects to know about
 - **No keychain unlock.** With no password and no GUI login, the login keychain never unlocks.

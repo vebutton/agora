@@ -27,12 +27,12 @@ ls -ld /Users/hermes || sudo createhomedir -c -u hermes
 sudo dscl . -create /Users/hermes Password '*'
 sudo dscl . -create /Users/hermes IsHidden 1
 
-# Confirm it is NOT an admin (expect "hermes is not a member of admin")
+# Confirm it is NOT an admin (expect "user is not a member of the group")
 dsmemberutil checkmembership -U hermes -G admin
 
-# Remote Login must be on. If "Allow access for" is limited to some users, add hermes:
+# Remote Login must be on, and it is limited to listed users on the LLM host, so add hermes (required):
 sudo systemsetup -getremotelogin
-sudo dseditgroup -o edit -a hermes -t user com.apple.access_ssh   # only if access is restricted
+sudo dseditgroup -o edit -a hermes -t user com.apple.access_ssh
 
 # Install the key (paste the .pub line from step 1 between the quotes)
 sudo mkdir -p /Users/hermes/.ssh
@@ -50,3 +50,7 @@ ssh agora-hermes-ts 'id; sw_vers -productVersion; uname -m; xcode-select -p; git
   sudo -n true 2>&1 | head -1; echo HOME=$HOME'
 ```
 Expect: no `admin` in `id` groups, arm64, CLT path present, `sudo` refused.
+
+## Status
+Done 2026-11-30. `ssh agora-hermes-ts` works: uid 502, not admin, in `com.apple.access_ssh`,
+sudo refused, arm64, macOS 27.2.1, Xcode (full, not only CLT) and git 2.54.0 present.
