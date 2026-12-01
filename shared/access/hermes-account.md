@@ -21,15 +21,20 @@ Host agora-hermes-ts
 
 ## 2. On the LLM host, as an admin user
 ```sh
-# Create a standard (non-admin) user. sysadminctl insists on a password, so give it a random
-# throwaway, then disable password login entirely: the account is SSH-key only.
-sudo sysadminctl -addUser hermes -fullName "Hermes Agent" -shell /bin/zsh -home /Users/hermes \
-  -password "$(openssl rand -base64 32)"
-sudo dscl . -create /Users/hermes Password '*'     # no valid password: no GUI, su or SSH-password login
+# Create a standard (non-admin), key-only service user with dscl. No password, no prompts and
+# no SecureToken (sysadminctl prompts for admin credentials to grant one, which this account
+# shouldn't have). Password '*' = no valid password: no GUI, su or SSH-password login.
+id hermes 2>/dev/null && echo "hermes already exists: skip to the Password/IsHidden lines"
+NEW_UID=$(( $(dscl . -list /Users UniqueID | awk '$2>=501 && $2<1000 {print $2}' | sort -n | tail -1) + 1 ))
+sudo dscl . -create /Users/hermes
+sudo dscl . -create /Users/hermes UniqueID "$NEW_UID"
+sudo dscl . -create /Users/hermes PrimaryGroupID 20          # staff
+sudo dscl . -create /Users/hermes UserShell /bin/zsh
+sudo dscl . -create /Users/hermes RealName "Hermes Agent"
+sudo dscl . -create /Users/hermes NFSHomeDirectory /Users/hermes
+sudo dscl . -create /Users/hermes Password '*'
+sudo dscl . -create /Users/hermes IsHidden 1                 # hide from the login window
 sudo createhomedir -c -u hermes
-
-# Hide it from the login window (optional, it's a service account)
-sudo dscl . create /Users/hermes IsHidden 1
 
 # Confirm it is NOT an admin (expect "hermes is not a member of admin")
 dsmemberutil checkmembership -U hermes -G admin
