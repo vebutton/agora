@@ -5,22 +5,27 @@ Operator steps. They need admin, so Claude doesn't run them (D4). No secrets her
 
 ## 1. On the operator's machine: a dedicated key for Claude → hermes
 ```sh
-ssh-keygen -t ed25519 -f ~/.ssh/agora_hermes -C "agora→hermes"
-cat ~/.ssh/agora_hermes.pub          # copy this line for step 2
+ssh-keygen -t ed25519 -f ~/.ssh/agora_hermes-ed25519 -C "agora→hermes"   # passphrase → Keychain
+cat ~/.ssh/agora_hermes-ed25519.pub          # copy this line for step 2
 ```
 Add to `~/.ssh/config`:
 ```
-Host agora-hermes
+Host agora-hermes-ts
     HostName <llm-host>
     User hermes
-    IdentityFile ~/.ssh/agora_hermes
+    IdentityFile ~/.ssh/agora_hermes-ed25519
     IdentitiesOnly yes
+    UseKeychain yes
+    AddKeysToAgent yes
 ```
 
 ## 2. On the LLM host, as an admin user
 ```sh
-# Create a standard (non-admin) user. -password - prompts, so the password stays off the shell history.
-sudo sysadminctl -addUser hermes -fullName "Hermes Agent" -shell /bin/zsh -home /Users/hermes -password -
+# Create a standard (non-admin) user. sysadminctl insists on a password, so give it a random
+# throwaway, then disable password login entirely: the account is SSH-key only.
+sudo sysadminctl -addUser hermes -fullName "Hermes Agent" -shell /bin/zsh -home /Users/hermes \
+  -password "$(openssl rand -base64 32)"
+sudo dscl . -create /Users/hermes Password '*'     # no valid password: no GUI, su or SSH-password login
 sudo createhomedir -c -u hermes
 
 # Hide it from the login window (optional, it's a service account)
@@ -45,7 +50,7 @@ xcode-select -p && /usr/bin/git --version
 
 ## 3. Claude verifies (from the operator's machine)
 ```sh
-ssh agora-hermes 'id; sw_vers -productVersion; uname -m; xcode-select -p; git --version; \
+ssh agora-hermes-ts 'id; sw_vers -productVersion; uname -m; xcode-select -p; git --version; \
   sudo -n true 2>&1 | head -1; echo HOME=$HOME'
 ```
 Expect: no `admin` in `id` groups, arm64, CLT path present, `sudo` refused.
