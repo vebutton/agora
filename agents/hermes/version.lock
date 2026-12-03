@@ -1,0 +1,12 @@
+# Hermes pin. Changed only by the upgrade routine (D13) after operator go-ahead (D11).
+version=v0.23.5
+commit=a428f5344f777ccafe389c79d5b09384abef1437
+tag_object=bdd68e2233fe0c62552221558be6aab7b72f1e71
+upstream=https://github.com/NousResearch/hermes-agent
+channel=stable
+installer=scripts/install.sh@v0.23.5
+installer_sha256=c73dad4dcf7c9ecadb98578e28cc763d23d7be3fa1b513545319038795493214
+install_flags=--commit <commit> --channel stable --non-interactive --skip-browser --skip-computer-use
+install_dir=/Users/hermes/.hermes/hermes-agent
+hermes_home=/Users/hermes/.hermes
+installed=2026-11-30
