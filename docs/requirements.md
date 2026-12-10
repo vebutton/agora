@@ -131,6 +131,9 @@ rolled it back once with the overlay reapplied.
 A real Plane ticket yields a PR, and the operator gets the Discord update.
 
 ## External reference notes
+- **Update (T-HERMES-01):** the port is confirmed upstream as `127.0.0.1:9119`. The introducing
+  version isn't documented. The monitoring plugin and `hermesd` weren't found upstream.
+  Details in `agents/hermes/notes.md`. Original note:
 - Hermes dashboard: `hermes dashboard`, reported as shipping in v0.16+ on port 9119. It covers
   status, chat, sessions, channels, skills, the MCP catalog, API keys, memory and webhooks.
   Also reported: a monitoring plugin (tokens/s, CPU/GPU, thermal, power) and `hermesd`, a
