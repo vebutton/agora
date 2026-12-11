@@ -61,6 +61,37 @@
   keychain and GUI-permission gotchas with a non-logged-in account. Upstream has no macOS
   LaunchDaemon mode. The plan is our plist running `hermes gateway run`. Check Local Network
   Privacy (upstream wraps launchd in osascript for it).
+- **T-HERMES-05:** what's left: build `shared/endpoint-check/` (loopback oMLX up, key accepted, alias
+  `agora-main` answers; calls only the alias). Done 2026-12-10: oMLX on `127.0.0.1:8000` with a key;
+  alias `agora-main` → `Qwen3.8-Flash-Next-4bit`, named for the job so both agents can share it (add
+  `coder-main` on a second model only if Q-B4 says they should differ); oMLX allows the model's native
+  262,144 context (operator decision); key in `~hermes/.hermes/.env` via `scripts/push-env.sh`; Hermes
+  pointed at it by the overlay (`custom:omlx`, `context_length` 131072), confirmed with `hermes config get`.
+  **Reasoning model:** thinking comes back in `reasoning_content` and counts against `max_tokens`, so the
+  check must allow room for it (a 20-token test returned no content). Feeds Q-A5.
+- **T-HERMES-06 (closed):** how-to lives in `src/agora/hermes_overlay.py` and notes.md. Cosmetic open point:
+  keys new to a section land after that section's trailing comments.
+- **T-HERMES-07:** after it passes, (1) decide which of the 52 bundled plugins to disable (left as shipped
+  for now, operator decision 2026-12-10; keep `discord-platform`), then `snapshot-bundled`; (2) delete the
+  old home `~hermes/.hermes.v0.23.5-bak`. Run `verify` before and after.
+- **T-HERMES-08:** can't use `hermes update`: the update marker (T-HERMES-06) refuses it. Check out the
+  new SHA in the checkout and rebuild the env ourselves; find out what `hermes update` runs after the pull.
+
+### PIPE — Track 2: Coding pipeline
+- [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/`
+- [ ] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback)
+- [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
+- [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)
+- [ ] T-PIPE-05 Pipeline smoke test with a dummy Plane ticket
+- [ ] T-PIPE-06 First real workload ticket → PR → Discord update (closes v1 together with T-HERMES-09)
+
+## 2. Item detail
+
+### HERMES
+- **T-HERMES-04:** plist install needs admin, so it's an operator step (D4). Watch for
+  keychain and GUI-permission gotchas with a non-logged-in account. Upstream has no macOS
+  LaunchDaemon mode. The plan is our plist running `hermes gateway run`. Check Local Network
+  Privacy (upstream wraps launchd in osascript for it).
 - **T-HERMES-05:** oMLX requires an API key and listens on `127.0.0.1:8000` only (verified 2026-12-10).
   Model `Qwen3.8-Flash-Next-4bit` (vlm, ~104 GB) behind the alias **`agora-main`**, named for the job so
   both agents can share it; add `coder-main` on a second model only if Q-B4 says they should differ.
@@ -132,6 +163,12 @@ Ideas that came up but aren't committed work. No ID until promoted into a track.
 - Model gateway in front of oMLX (several engines, per-agent keys or budgets) (D7, Q-C1).
 - Single health view across all agents (D8), once there's more than one agent to view.
 - Try Hermes's bundled `simplify-code` skill (parallel 4-agent cleanup) on a real change. The operator used something similar in an earlier Claude-based coding agent. Also: re-enabling the `claude-code` skill as an alternative coder.
+
+- Overlay-only config: start Hermes from a config holding only the overlay instead of the seeded
+  ~2,500 lines, letting code defaults fill the rest. Test whether the config migration re-seeds it. Try
+  during the practice upgrade (T-HERMES-09).
+- Hermes phone app (`hermes-mobile-app-connector`, disabled) as an alert channel beside Discord.
+  It sends through an external push relay.
 
 ## 6. Archive
 Closed items whose resolution no longer informs current work.
