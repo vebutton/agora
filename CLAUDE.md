@@ -109,16 +109,20 @@ Date: 2026-11-30
 > Forward-looking operating context only. Archaeology lives in `docs/session-state.md`.
 > Task state lives in `TODO.md`.
 
-**Last (2026-12-10):** All work merged (PR #1, PR #2). Hermes **v1.0.0** pinned (T-HERMES-11), overlay
-applied and verified (T-HERMES-06 closed), self-update blocked by a root-owned marker, secrets on
-ansible-vault, oMLX alias `agora-main` live with the key delivered. Hermes is configured but **not running**.
+**Last (2026-12-11):** Merged since last brief: PR #3 (session close), PR #4 (D21 host Python, T-HERMES-05
+endpoint check, closed). **T-HERMES-04 in progress** on branch `chore/t-hermes-04-launchdaemon` (pushed, no PR
+yet): the operator installed `/Library/LaunchDaemons/com.agora.hermes-gateway.plist`; the gateway runs as
+`hermes` under launchd; chats work through it (1.0 CLI chats *need* a running gateway); verify now checks
+the daemon. The operator has chatted interactively. **Pending: the reboot test.**
 
 **Next session — pick up here:**
-1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md and `agents/hermes/notes.md`. Check whether the
-   session-close PR (`chore/session-2-close`) is merged. New work goes on a new branch off `main`.
-2. Run `uv run python -m agora.hermes_overlay verify` to confirm the host hasn't drifted.
-3. T-HERMES-05: build `shared/endpoint-check/` (TODO.md item detail). Then T-HERMES-04: write the
-   LaunchDaemon plist and hand the operator the install commands.
+1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md and `agents/hermes/notes.md`. If this brief is
+   not on `main`, it lives on branch `chore/t-hermes-04-launchdaemon`: check it out.
+2. Reboot test (T-HERMES-04): the operator restarts the Studio and does not log in. Then run
+   `uv run python -m agora.hermes_overlay verify`, `ssh agora-hermes-ts sh -s < shared/endpoint-check/check.sh`
+   and a one-shot chat (`/Users/hermes/.local/bin/hermes chat --oneshot -q "..."`). All pass → close 04, open the PR.
+3. Then T-HERMES-07 (smoke test): trim toolsets, decide bundled plugins, hide reasoning text, enable the webapp
+   on loopback (proposal in TODO.md), delete `~hermes/.hermes.v0.23.5-bak`.
 
 **Continuity reminders:**
 - Q-A2, Q-A4 and Q-A6 are resolved (2026-11-30). The rest of Q-A5 … Q-C2 were never answered by the research project.
