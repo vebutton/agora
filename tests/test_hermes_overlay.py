@@ -64,3 +64,32 @@ def test_overlay_skill_lists_do_not_overlap():
     disabled = set(overlay["skills"]["disabled"])
     assert not disabled & set(inv["skills"]["keep"])
     assert not disabled & set(inv["skills"]["essential"])  # Hermes ignores these silently
+
+
+def _p(name, status, source="bundled"):
+    return {"name": name, "status": status, "source": source}
+
+
+def test_plugin_problems():
+    inv = {"plugins": {"keep": ["mine"], "bundled": {"web-x": "enabled", "old": "enabled", "dup": "enabled"}}}
+    overlay = {"plugins": {"disabled": ["qqbot"]}}
+    entries = [
+        _p("web-x", "not enabled"),          # status changed
+        _p("brand-new", "enabled"),          # new bundled
+        _p("dup", "enabled"), _p("dup", "enabled"),  # listed twice, consistent: fine
+        _p("qqbot", "enabled", "catalog"),   # should be disabled
+        _p("mine", "enabled", "git"),        # kept
+        _p("stray", "enabled", "catalog"),   # unlisted
+    ]
+    assert ho.plugin_problems(entries, inv, overlay) == [
+        "PLUGIN   bundled brand-new is new (enabled); review, then snapshot-bundled",
+        "PLUGIN   bundled old is gone; review, then snapshot-bundled",
+        "PLUGIN   bundled web-x is not enabled, inventory says enabled",
+        "PLUGIN   qqbot should be disabled but is enabled",
+        "PLUGIN   stray is installed but neither kept nor disabled",
+    ]
+
+
+def test_plugin_listed_twice_with_different_status():
+    _, _, problems = ho.plugin_states([_p("fal", "enabled"), _p("fal", "disabled")])
+    assert problems == ["PLUGIN   fal is listed twice with different status"]

@@ -78,12 +78,13 @@
 - **T-HERMES-06:** built and applied 2026-12-10. Overlay: `agents/hermes/overlay/config.yaml` +
   `inventory.yaml`. Tooling: `uv run python -m agora.hermes_overlay plan|apply|verify` (atomic write,
   sha check against the plan, 5 backups on the host; verify checks pin, every overlay key, unlisted
-  skills/plugins). Hermes reads it back as intended (`hermes config get`). Left before closing:
-  (1) **bundled plugins**: ~55 ship in the checkout, most enabled (platforms, providers, web search,
-  browser); verify doesn't track them yet; operator decision on what to disable (keep `discord-platform`);
-  (2) block the self-update paths (`/update` in chat, dashboard Update now), if config allows (D2);
-  (3) SOUL.md under the overlay; (4) provisional values to confirm: `context_length` 131072,
-  `delegation.max_iterations` 30. Cosmetic: keys new to a section land after that section's trailing comments.
+  skills/plugins). Hermes reads it back as intended (`hermes config get`). Bundled plugins (52,
+  most enabled) are left as shipped (operator decision 2026-12-10) and snapshotted in `inventory.yaml`;
+  verify fails on any new, gone or changed one (`snapshot-bundled` re-records after review). Revisit
+  what to disable after T-HERMES-07 (keep `discord-platform`). `context_length` 131072 and
+  `delegation.max_iterations` 30 confirmed 2026-12-10. Left before closing: (1) block the self-update
+  paths (`/update` in chat, dashboard Update now), if config allows (D2); (2) SOUL.md under the overlay.
+  Cosmetic: keys new to a section land after that section's trailing comments.
 
 ### PIPE
 - **T-PIPE-02:** resolves O1. Also settle how Hermes reads the coder's branch to re-run tests (D20).

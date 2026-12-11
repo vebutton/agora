@@ -10,7 +10,7 @@ model:
   provider: "custom:omlx"
   default: "agora-main"
   base_url: "http://127.0.0.1:8000/v1"   # the baseline's openrouter URL, replaced so nothing stale is left
-  context_length: 131072                  # provisional: Hermes compacts before this; oMLX allows 262144
+  context_length: 131072                  # operator-confirmed 2026-12-10: Hermes compacts before this; oMLX allows 262144
 
 providers:
   omlx:
@@ -27,7 +27,7 @@ agent:
   run_budget_seconds: 1800      # default off
 
 delegation:
-  max_iterations: 30            # per subagent; v1.0.0 default is unlimited (was 250)
+  max_iterations: 30            # per subagent, operator-confirmed 2026-12-10; v1.0.0 default is unlimited (was 250)
 
 tool_loop_guardrails:
   hard_stop_enabled: true       # `subagent` and `api_server` count as attended; without this they never hard-stop

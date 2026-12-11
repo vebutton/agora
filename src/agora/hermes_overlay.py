@@ -3,6 +3,7 @@
     uv run python -m agora.hermes_overlay plan     # show what apply would change
     uv run python -m agora.hermes_overlay apply    # write it (atomic, with a backup on the host)
     uv run python -m agora.hermes_overlay verify   # exit 1 on any drift
+    uv run python -m agora.hermes_overlay snapshot-bundled  # after an upgrade: re-record bundled plugins
 
 Runs on the operator's machine and talks to the host over SSH as `hermes`.
 Everything executed on the host is plain /bin/sh. Hermes itself is never
@@ -17,6 +18,7 @@ import copy
 import difflib
 import hashlib
 import io
+import json
 import shlex
 import subprocess
 import sys
@@ -33,6 +35,7 @@ INVENTORY = AGENT_DIR / "overlay" / "inventory.yaml"
 VERSION_LOCK = AGENT_DIR / "version.lock"
 
 HOST = "agora-hermes-ts"
+HERMES_BIN = "/Users/hermes/.local/bin/hermes"  # always the full path (notes.md)
 REMOTE_CONFIG = ".hermes/config.yaml"  # relative to the hermes account's home
 KEEP_BACKUPS = 5
 
@@ -101,6 +104,40 @@ def unlisted(installed: set[str], *lists: list[str]) -> list[str]:
     return sorted(installed - known)
 
 
+def plugin_states(entries: list[dict]) -> tuple[dict[str, str], dict[str, str], list[str]]:
+    """Split `hermes plugins list --json` into (bundled, other) name->status maps.
+    A name listed twice (one backend registered for two capabilities) must agree on status."""
+    bundled: dict[str, str] = {}
+    other: dict[str, str] = {}
+    problems: list[str] = []
+    for e in entries:
+        target = bundled if e.get("source") == "bundled" else other
+        name, status = e["name"], e["status"]
+        if target.get(name, status) != status:
+            problems.append(f"PLUGIN   {name} is listed twice with different status")
+        target[name] = status
+    return bundled, other, problems
+
+
+def plugin_problems(entries: list[dict], inv: dict, overlay: dict) -> list[str]:
+    bundled, other, problems = plugin_states(entries)
+    expected = inv["plugins"].get("bundled") or {}
+    for name in sorted(bundled.keys() | expected.keys()):
+        if name not in expected:
+            problems.append(f"PLUGIN   bundled {name} is new ({bundled[name]}); review, then snapshot-bundled")
+        elif name not in bundled:
+            problems.append(f"PLUGIN   bundled {name} is gone; review, then snapshot-bundled")
+        elif bundled[name] != expected[name]:
+            problems.append(f"PLUGIN   bundled {name} is {bundled[name]}, inventory says {expected[name]}")
+    keep, disabled = set(inv["plugins"]["keep"]), set(overlay["plugins"]["disabled"])
+    for name, status in sorted(other.items()):
+        if name in disabled and status != "disabled":
+            problems.append(f"PLUGIN   {name} should be disabled but is {status}")
+        elif name not in keep | disabled:
+            problems.append(f"PLUGIN   {name} is installed but neither kept nor disabled")
+    return problems
+
+
 # --- Host access -----------------------------------------------------------------
 
 def ssh(script: str, *args: str, stdin: bytes | None = None) -> str:
@@ -123,10 +160,9 @@ def host_skills() -> set[str]:
     return {line.strip().strip("\"'") for line in out.splitlines() if line.strip()}
 
 
-def host_plugins() -> set[str]:
-    out = ssh('d="$HOME/.hermes/plugins"; [ -d "$d" ] || exit 0; '
-              'for p in "$d"/*/; do [ -f "$p/plugin.yaml" ] && basename "$p"; done; true')
-    return {line.strip() for line in out.splitlines() if line.strip()}
+def host_plugins() -> list[dict]:
+    """Hermes's own view, bundled plugins included (read-only; leaves config.yaml untouched)."""
+    return json.loads(ssh('"$1" plugins list --json 2>/dev/null', HERMES_BIN))
 
 
 def read_lock() -> dict[str, str]:
@@ -213,8 +249,7 @@ def cmd_verify(_: argparse.Namespace) -> int:
     for name in unlisted(host_skills(), inv["skills"]["keep"], inv["skills"]["essential"],
                          overlay["skills"]["disabled"]):
         problems.append(f"SKILL    {name} is installed but neither kept nor disabled")
-    for name in unlisted(host_plugins(), inv["plugins"]["keep"], overlay["plugins"]["disabled"]):
-        problems.append(f"PLUGIN   {name} is installed but neither kept nor disabled")
+    problems += plugin_problems(host_plugins(), inv, overlay)
 
     if problems:
         print("\n".join(problems))
@@ -225,12 +260,30 @@ def cmd_verify(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_snapshot_bundled(_: argparse.Namespace) -> int:
+    """Record the host's bundled plugins and their status in inventory.yaml (review the git diff)."""
+    bundled, _other, problems = plugin_states(host_plugins())
+    if problems:
+        print("\n".join(problems))
+        return 1
+    y = round_trip_yaml()
+    inv = y.load(INVENTORY.read_text())
+    inv["plugins"]["bundled"] = dict(sorted(bundled.items()))
+    buf = io.StringIO()
+    y.dump(inv, buf)
+    INVENTORY.write_text(buf.getvalue())
+    print(f"Recorded {len(bundled)} bundled plugins in {INVENTORY.relative_to(REPO)}.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="agora.hermes_overlay", description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
     for name, fn, text in (("plan", cmd_plan, "show what apply would change"),
                            ("apply", cmd_apply, "write the overlay to the host, then verify"),
-                           ("verify", cmd_verify, "check the host against the overlay; exit 1 on drift")):
+                           ("verify", cmd_verify, "check the host against the overlay; exit 1 on drift"),
+                           ("snapshot-bundled", cmd_snapshot_bundled,
+                            "record the host's bundled plugins in inventory.yaml")):
         sub.add_parser(name, help=text).set_defaults(fn=fn)
     args = parser.parse_args(argv)
     return args.fn(args)
