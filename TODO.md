@@ -75,10 +75,15 @@
   `reasoning_content` and counts against `max_tokens` (a 20-token test returned no content), which feeds Q-A5.
   Left: build `shared/endpoint-check/` (calls only the alias), and point Hermes at it via the overlay
   (`providers.omlx`: `base_url`, `key_env: OMLX_API_KEY`, model `agora-main`).
-- **T-HERMES-06:** the overlay must exist before the first manual customisation, so nothing
-  goes unrecorded. Diff against `agents/hermes/baseline/config.v1.0.0.yaml`. The decisions are in
-  `agents/hermes/notes.md` → "Install as done", with the v1.0.0 deltas in "v1.0.0 re-pin" (now also:
-  `delegation.max_iterations`, the 4 default plugins).
+- **T-HERMES-06:** built and applied 2026-12-10. Overlay: `agents/hermes/overlay/config.yaml` +
+  `inventory.yaml`. Tooling: `uv run python -m agora.hermes_overlay plan|apply|verify` (atomic write,
+  sha check against the plan, 5 backups on the host; verify checks pin, every overlay key, unlisted
+  skills/plugins). Hermes reads it back as intended (`hermes config get`). Left before closing:
+  (1) **bundled plugins**: ~55 ship in the checkout, most enabled (platforms, providers, web search,
+  browser); verify doesn't track them yet; operator decision on what to disable (keep `discord-platform`);
+  (2) block the self-update paths (`/update` in chat, dashboard Update now), if config allows (D2);
+  (3) SOUL.md under the overlay; (4) provisional values to confirm: `context_length` 131072,
+  `delegation.max_iterations` 30. Cosmetic: keys new to a section land after that section's trailing comments.
 
 ### PIPE
 - **T-PIPE-02:** resolves O1. Also settle how Hermes reads the coder's branch to re-run tests (D20).

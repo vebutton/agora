@@ -1,0 +1,13 @@
+# What agora expects to be installed and switched on. `verify` fails on any
+# installed skill or plugin that is neither kept here nor listed as disabled in
+# config.yaml: `hermes update` re-seeds bundled skills and new ones start enabled.
+skills:
+  essential: [hermes-agent]     # Hermes refuses to disable it
+  keep:
+    - codebase-inspection
+    - github
+    - requesting-code-review
+    - systematic-debugging
+    - test-driven-development
+plugins:
+  keep: []

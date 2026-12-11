@@ -1,0 +1,240 @@
+"""Hermes overlay: plan, apply and verify agora's config on the LLM host.
+
+    uv run python -m agora.hermes_overlay plan     # show what apply would change
+    uv run python -m agora.hermes_overlay apply    # write it (atomic, with a backup on the host)
+    uv run python -m agora.hermes_overlay verify   # exit 1 on any drift
+
+Runs on the operator's machine and talks to the host over SSH as `hermes`.
+Everything executed on the host is plain /bin/sh. Hermes itself is never
+called to change config (no `hermes config set`, never `hermes doctor --fix`).
+Hermes-specific on purpose (D18): generalise when a second agent needs it.
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import difflib
+import hashlib
+import io
+import shlex
+import subprocess
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from ruamel.yaml import YAML
+
+REPO = Path(__file__).resolve().parents[2]
+AGENT_DIR = REPO / "agents" / "hermes"
+OVERLAY = AGENT_DIR / "overlay" / "config.yaml"
+INVENTORY = AGENT_DIR / "overlay" / "inventory.yaml"
+VERSION_LOCK = AGENT_DIR / "version.lock"
+
+HOST = "agora-hermes-ts"
+REMOTE_CONFIG = ".hermes/config.yaml"  # relative to the hermes account's home
+KEEP_BACKUPS = 5
+
+
+# --- YAML ----------------------------------------------------------------------
+
+def round_trip_yaml() -> YAML:
+    """Comment- and quote-preserving YAML matching Hermes's own layout."""
+    y = YAML()
+    y.preserve_quotes = True
+    y.indent(mapping=2, sequence=4, offset=2)
+    y.width = 4096
+    return y
+
+
+def load_plain(path: Path) -> Any:
+    return YAML(typ="safe").load(path.read_text())
+
+
+def dump(data: Any) -> str:
+    buf = io.StringIO()
+    round_trip_yaml().dump(data, buf)
+    return buf.getvalue()
+
+
+# --- Pure logic (tested) -------------------------------------------------------
+
+def merge(live: Any, overlay: dict) -> None:
+    """Deep-merge overlay into live in place. Dicts merge; everything else replaces."""
+    for key, value in overlay.items():
+        if isinstance(value, dict) and isinstance(live.get(key), dict):
+            merge(live[key], value)
+        else:
+            live[key] = copy.deepcopy(value)
+
+
+def _same(a: Any, b: Any) -> bool:
+    if isinstance(a, bool) or isinstance(b, bool):
+        return type(a) is type(b) and a == b  # True must not pass for 1
+    if isinstance(a, list) and isinstance(b, list):
+        if all(isinstance(x, str) for x in a + b):
+            return sorted(a) == sorted(b)  # name lists: order is not meaningful
+        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+    return a == b
+
+
+def drift(live: Any, overlay: dict, path: str = "") -> list[str]:
+    """Every overlay leaf that is missing from live or holds a different value."""
+    problems: list[str] = []
+    for key, want in overlay.items():
+        where = f"{path}.{key}" if path else str(key)
+        if not isinstance(live, dict) or key not in live:
+            problems.append(f"MISSING  {where}")
+        elif isinstance(want, dict):
+            if isinstance(live[key], dict):
+                problems += drift(live[key], want, where)
+            else:
+                problems.append(f"DIFFERS  {where}: expected a mapping, found {live[key]!r}")
+        elif not _same(live[key], want):
+            problems.append(f"DIFFERS  {where}: expected {want!r}, found {live[key]!r}")
+    return problems
+
+
+def unlisted(installed: set[str], *lists: list[str]) -> list[str]:
+    known = set().union(*map(set, lists))
+    return sorted(installed - known)
+
+
+# --- Host access -----------------------------------------------------------------
+
+def ssh(script: str, *args: str, stdin: bytes | None = None) -> str:
+    """Run a /bin/sh script on the host with positional args. Raises on failure."""
+    cmd = "/bin/sh -c " + shlex.quote(script) + " agora " + " ".join(shlex.quote(a) for a in args)
+    r = subprocess.run(["ssh", "-o", "BatchMode=yes", HOST, cmd], input=stdin, capture_output=True)
+    if r.returncode != 0:
+        raise SystemExit(f"ssh failed ({r.returncode}): {r.stderr.decode().strip()}")
+    return r.stdout.decode()
+
+
+def fetch_config() -> str:
+    return ssh('cat "$HOME/$1"', REMOTE_CONFIG)
+
+
+def host_skills() -> set[str]:
+    # Only the frontmatter's name: (between the first two --- lines); skill bodies quote examples.
+    out = ssh('cd "$HOME/.hermes/skills" && find . -name SKILL.md -not -path "*/.archive/*" '
+              '-exec awk \'/^---[[:space:]]*$/{n++; next} n==1 && /^name:/{sub(/^name:[[:space:]]*/,""); print; exit}\' {} \\;')
+    return {line.strip().strip("\"'") for line in out.splitlines() if line.strip()}
+
+
+def host_plugins() -> set[str]:
+    out = ssh('d="$HOME/.hermes/plugins"; [ -d "$d" ] || exit 0; '
+              'for p in "$d"/*/; do [ -f "$p/plugin.yaml" ] && basename "$p"; done; true')
+    return {line.strip() for line in out.splitlines() if line.strip()}
+
+
+def read_lock() -> dict[str, str]:
+    lock = {}
+    for line in VERSION_LOCK.read_text().splitlines():
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            lock[k.strip()] = v.strip()
+    return lock
+
+
+def gateway_running() -> bool:
+    return bool(ssh('pgrep -u "$(id -u)" -f "hermes gateway" || true').strip())
+
+
+# --- Commands ----------------------------------------------------------------------
+
+def build() -> tuple[str, str, str]:
+    """(current text, its sha256, merged text)."""
+    current = fetch_config()
+    data = round_trip_yaml().load(current)
+    merge(data, load_plain(OVERLAY))
+    return current, hashlib.sha256(current.encode()).hexdigest(), dump(data)
+
+
+def show_diff(current: str, merged: str) -> bool:
+    diff = list(difflib.unified_diff(current.splitlines(True), merged.splitlines(True),
+                                     "host/config.yaml", "overlaid/config.yaml", n=1))
+    sys.stdout.writelines(diff)
+    return bool(diff)
+
+
+APPLY_SCRIPT = r'''set -eu
+f="$HOME/$1"; expected=$2; stamp=$3
+current=$(shasum -a 256 "$f" | cut -d" " -f1)
+[ "$current" = "$expected" ] || { echo "config.yaml changed since it was read; re-run" >&2; exit 3; }
+cp -p "$f" "$f.agora-bak-$stamp"
+umask 027
+tmp="$f.agora-tmp.$$"
+trap 'rm -f "$tmp"' EXIT
+cat > "$tmp"
+chmod 640 "$tmp"
+mv "$tmp" "$f"
+trap - EXIT
+ls -1t "$f".agora-bak-* | tail -n +$4 | while read -r old; do rm -f "$old"; done
+echo "written; backup: ~/$1.agora-bak-$stamp"
+'''
+
+
+def cmd_plan(_: argparse.Namespace) -> int:
+    current, _, merged = build()
+    if not show_diff(current, merged):
+        print("No changes: host config already matches the overlay.")
+    return 0
+
+
+def cmd_apply(_: argparse.Namespace) -> int:
+    current, sha, merged = build()
+    if not show_diff(current, merged):
+        print("No changes: host config already matches the overlay.")
+    else:
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        print(ssh(APPLY_SCRIPT, REMOTE_CONFIG, sha, stamp, str(KEEP_BACKUPS + 1),
+                  stdin=merged.encode()).strip())
+        if gateway_running():
+            print("NOTE: the gateway is running; restart it for the change to take effect.")
+    return cmd_verify(_)
+
+
+def cmd_verify(_: argparse.Namespace) -> int:
+    problems: list[str] = []
+
+    lock = read_lock()
+    head = ssh('git -C "$1" rev-parse HEAD && git -C "$1" status --porcelain', lock["install_dir"]).split("\n", 1)
+    if head[0].strip() != lock["commit"]:
+        problems.append(f"VERSION  checkout at {head[0].strip()[:12]}, version.lock says {lock['commit'][:12]}")
+    if len(head) > 1 and head[1].strip():
+        problems.append("VERSION  checkout has local changes")
+
+    live = YAML(typ="safe").load(fetch_config())
+    problems += drift(live, load_plain(OVERLAY))
+
+    overlay, inv = load_plain(OVERLAY), load_plain(INVENTORY)
+    for name in unlisted(host_skills(), inv["skills"]["keep"], inv["skills"]["essential"],
+                         overlay["skills"]["disabled"]):
+        problems.append(f"SKILL    {name} is installed but neither kept nor disabled")
+    for name in unlisted(host_plugins(), inv["plugins"]["keep"], overlay["plugins"]["disabled"]):
+        problems.append(f"PLUGIN   {name} is installed but neither kept nor disabled")
+
+    if problems:
+        print("\n".join(problems))
+        print(f"FAIL: {len(problems)} problem(s).")
+        return 1
+    print(f"OK: Hermes {lock['version']} @ {lock['commit'][:12]}, overlay matches, "
+          "no unlisted skills or plugins.")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="agora.hermes_overlay", description=__doc__.split("\n")[0])
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name, fn, text in (("plan", cmd_plan, "show what apply would change"),
+                           ("apply", cmd_apply, "write the overlay to the host, then verify"),
+                           ("verify", cmd_verify, "check the host against the overlay; exit 1 on drift")):
+        sub.add_parser(name, help=text).set_defaults(fn=fn)
+    args = parser.parse_args(argv)
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

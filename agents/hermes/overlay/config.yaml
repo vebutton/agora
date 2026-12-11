@@ -1,0 +1,109 @@
+# Hermes overlay: every config.yaml value agora sets. Merged over the live
+# ~hermes/.hermes/config.yaml by `uv run python -m agora.hermes_overlay apply`;
+# `verify` fails if any key here is missing or different on the host.
+# Dicts merge key by key; lists replace whole. Decisions: agents/hermes/notes.md
+# ("Install as done", "v1.0.0 re-pin"). Values marked provisional are tuned in Q-A5 / T-PIPE-03.
+# Baseline this was written against: baseline/config.v1.0.0.yaml.
+
+# --- Model: oMLX on loopback, via the job-named alias (T-HERMES-05) ----------
+model:
+  provider: "custom:omlx"
+  default: "agora-main"
+  base_url: "http://127.0.0.1:8000/v1"   # the baseline's openrouter URL, replaced so nothing stale is left
+  context_length: 131072                  # provisional: Hermes compacts before this; oMLX allows 262144
+
+providers:
+  omlx:
+    api: "http://127.0.0.1:8000/v1"
+    key_env: OMLX_API_KEY                 # in ~hermes/.hermes/.env, delivered by scripts/push-env.sh
+    transport: chat_completions
+    models:
+      agora-main:
+        context_length: 131072
+
+# --- Loop and run limits (provisional) ---------------------------------------
+agent:
+  max_turns: 60                 # v1.0.0 default is unlimited
+  run_budget_seconds: 1800      # default off
+
+delegation:
+  max_iterations: 30            # per subagent; v1.0.0 default is unlimited (was 250)
+
+tool_loop_guardrails:
+  hard_stop_enabled: true       # `subagent` and `api_server` count as attended; without this they never hard-stop
+  non_interactive_hard_stop_enabled: true
+  loop_caps:
+    max_web_searches: 10        # default 50
+    max_subagents: 3            # default 50
+
+# --- Behaviour must not drift outside the repo --------------------------------
+curator:
+  enabled: false                # would prune/archive skills on a timer
+
+skills:
+  creation_nudge_interval: 0    # no background skill writing on Qwen
+  # Kept (inventory.yaml): codebase-inspection, github, requesting-code-review,
+  # systematic-debugging, test-driven-development, plus hermes-agent (cannot be disabled).
+  disabled:
+    - apple-notes
+    - apple-reminders
+    - architecture-diagram
+    - arxiv
+    - ascii-video
+    - baoyu-infographic
+    - blocked-page-recovery
+    - claude-code
+    - claude-design
+    - codex
+    - competitor-news-monitor
+    - computer-use
+    - document-to-action-items
+    - dogfood
+    - email-inbox-triage
+    - findmy
+    - google-workspace
+    - grounded-citations
+    - himalaya
+    - humanizer
+    - imessage
+    - manim-video
+    - maps
+    - meeting-action-items
+    - microsoft-office
+    - obsidian
+    - p5js
+    - pdf
+    - popular-web-designs
+    - product-price-monitor
+    - sdlc-review
+    - simplify-code
+    - songwriting-and-ai-music
+    - spike
+    - teams-meeting-pipeline
+    - weekly-review-planning
+    - xurl
+    - youtube-content
+
+memory:
+  memory_enabled: true
+  nudge_interval: 0             # no background memory review
+  user_profile_enabled: false   # operator preferences live in overlay files, not USER.md
+
+plugins:
+  enabled: []
+  disabled:                     # installer defaults; disabled, not uninstalled (a reinstall brings them back)
+    - google
+    - hermes-mobile-app-connector
+    - qqbot
+    - weixin
+  auto_apply: false
+  auto_update_check_hours: 0    # no outbound plugin update checks
+
+# --- Agents never upgrade themselves (D2) -------------------------------------
+updates:
+  check: false
+
+telemetry:
+  shared_metrics:
+    enabled: false
+    send: false
