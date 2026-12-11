@@ -50,6 +50,7 @@ upgrade and recover. Claude operates the agents. The agents don't maintain thems
 | D18 | Designed for several agents, built for Hermes and OpenCode | OpenCode is the second agent that triggers extracting shared pieces. |
 | D19 | OpenCode runs native under a non-admin `coder` account, not a container | First workloads are native Mac apps that must build with `xcodebuild` / `swift test`, and a Linux container can't do that. A separate account keeps Plane, Discord and GitHub tokens out of reach of model-written code. *Research project Q-B2.* |
 | D20 | Hermes is the referee and holds the credentials | `coder` commits locally and has no GitHub token. Hermes re-runs the done-when tests on the coder's branch, then pushes and opens the PR. A GitHub rule on `main` (PR required) enforces D15. *Research project Q-B3, Q-B6.* |
+| D21 | Python is allowed on the LLM host, via an agora-managed uv Python per agent account, never the agent's own environment | Host-side scripts (upgrade routine, watcher) may use Python. Each account gets its own uv-installed, pinned Python for agora's scripts, independent of the agent: Hermes's venv is replaced on every upgrade, so tooling built on it would break exactly when an upgrade or rollback needs it. Install it when a script first needs it; simple checks can stay shell. Supersedes the kickoff working assumption "plain shell on the host". Operator decision 2026-12-11. |
 
 ### Hard constraints
 - No upgrade without explicit operator go-ahead (D11).
