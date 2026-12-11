@@ -38,7 +38,7 @@
 - [x] T-HERMES-02 Operator creates the non-admin `hermes` account and installs the SSH key. Claude verifies SSH over Tailscale (resolved 2026-11-30: key-only `hermes` account, SSH verified)
 - [x] T-HERMES-03 Install Hermes per-user under `hermes`, pinned, and record `agents/hermes/version.lock` (resolved 2026-11-30: v0.23.5 @ a428f534, clean checkout, no service installed)
 - [ ] T-HERMES-04 Generate the LaunchDaemon plist (`UserName=hermes`). Operator installs it. Verify Hermes survives reboot with nobody logged in
-- [ ] T-HERMES-05 Point Hermes at the stable model alias and build the endpoint check (`shared/endpoint-check/`)
+- [x] T-HERMES-05 Point Hermes at the stable model alias and build the endpoint check (`shared/endpoint-check/`) (resolved 2026-12-11: Hermes on `agora-main` via the overlay; `shared/endpoint-check/check.sh` passes on the host, failure paths tested)
 - [x] T-HERMES-06 Create `agents/hermes/overlay/` and the tooling that applies and verifies it, including token and loop limits (resolved 2026-12-10: overlay + plan/apply/verify applied and passing; self-update blocked by root-owned marker, `hermes update --check` exits 2)
 - [ ] T-HERMES-07 Hermes smoke test: chat, tool call, cron job, Qwen via alias
 - [ ] T-HERMES-08 Upgrade routine (D13) with backup and automatic rollback, implemented for Hermes
@@ -61,17 +61,13 @@
   keychain and GUI-permission gotchas with a non-logged-in account. Upstream has no macOS
   LaunchDaemon mode. The plan is our plist running `hermes gateway run`. Check Local Network
   Privacy (upstream wraps launchd in osascript for it).
-- **T-HERMES-05:** what's left: build `shared/endpoint-check/` (loopback oMLX up, key accepted, alias
-  `agora-main` answers; calls only the alias). Done 2026-12-10: oMLX on `127.0.0.1:8000` with a key;
-  alias `agora-main` → `Qwen3.8-Flash-Next-4bit`, named for the job so both agents can share it (add
-  `coder-main` on a second model only if Q-B4 says they should differ); oMLX allows the model's native
-  262,144 context (operator decision); key in `~hermes/.hermes/.env` via `scripts/push-env.sh`; Hermes
-  pointed at it by the overlay (`custom:omlx`, `context_length` 131072), confirmed with `hermes config get`.
-  **Reasoning model:** thinking comes back in `reasoning_content` and counts against `max_tokens`, so the
-  check must allow room for it (a 20-token test returned no content). Feeds Q-A5.
+- **T-HERMES-05 (closed):** run the check with `ssh agora-hermes-ts sh -s < shared/endpoint-check/check.sh`
+  (settings via `ENDPOINT_*` env vars, e.g. for `coder` later). It checks: reachable, no-key refused, alias
+  listed, a completion returns text (512 tokens of room: the model reasons first; at 20 it returns none).
+  oMLX allows the model's native 262,144; Hermes compacts at 131,072.
 - **T-HERMES-06 (closed):** how-to lives in `src/agora/hermes_overlay.py` and notes.md. Cosmetic open point:
   keys new to a section land after that section's trailing comments.
-- **T-HERMES-07:** after it passes, (1) decide which of the 52 bundled plugins to disable (left as shipped
+- **T-HERMES-07:** start with `shared/endpoint-check/check.sh`. After it passes, (1) decide which of the 52 bundled plugins to disable (left as shipped
   for now, operator decision 2026-12-10; keep `discord-platform`), then `snapshot-bundled`; (2) delete the
   old home `~hermes/.hermes.v0.23.5-bak`. Run `verify` before and after.
 - **T-HERMES-08:** can't use `hermes update`: the update marker (T-HERMES-06) refuses it. Check out the
@@ -153,7 +149,7 @@ Recurring work: no IDs, no checkboxes, tracked by last-run date.
 
 | Operation | Cadence / trigger | Last run | Notes |
 |---|---|---|---|
-| Release and advisory check (Hermes, OpenCode) | ~weekly | — | Alert only on security fix or wanted feature (D10). Never upgrade without go-ahead. Automated by T-HERMES-10. |
+| Release and advisory check (Hermes, OpenCode) | ~weekly | 2026-12-11 | Alert only on security fix or wanted feature (D10). Never upgrade without go-ahead. Automated by T-HERMES-10. 2026-12-11: v1.0.1, v1.0.2 out, no security fixes, no action. Candidates for the T-HERMES-09 practice upgrade. |
 
 ## 5. Unscheduled
 Ideas that came up but aren't committed work. No ID until promoted into a track.

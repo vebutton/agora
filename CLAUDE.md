@@ -81,7 +81,7 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
   and kept alive by a LaunchDaemon. It reaches Qwen through the model alias, its
   customisations are captured as an overlay, and Claude can upgrade it and roll it back on
   demand with a smoke test.
-- **Status:** In progress. v1.0.0 pinned, overlay applied. Endpoint check, LaunchDaemon next.
+- **Status:** In progress. v1.0.0 pinned, overlay applied, endpoint check passing. LaunchDaemon next.
 - **Depends on:** Nothing. This is the first track.
 
 ### Track 2 — Coding pipeline (PIPE)
