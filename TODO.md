@@ -61,13 +61,17 @@
   keychain and GUI-permission gotchas with a non-logged-in account. Upstream has no macOS
   LaunchDaemon mode. The plan is our plist running `hermes gateway run`. Check Local Network
   Privacy (upstream wraps launchd in osascript for it).
-- **T-HERMES-05:** oMLX requires an API key and now listens on `127.0.0.1:8000` only (operator fixed
-  the all-interfaces leftover; verified 2026-12-10). Model: `Qwen3.8-Flash-Next-4bit` (vlm, ~104 GB),
-  operator decision 2026-12-10; repoint the alias if the research project proposes another. Still to do:
-  (1) operator creates the alias in oMLX; (2) operator raises context from the default 32k to 128k
-  (Hermes needs ≥64k; check memory headroom for the KV cache); (3) ~~deliver the key~~ done 2026-12-10 (401 without, 200 with, from `hermes`), via
-  `scripts/push-env.sh OMLX_API_KEY agora-hermes-ts .hermes/.env` (vault dialog = go-ahead);
-  the overlay sets `providers.omlx.key_env: OMLX_API_KEY`. Per-agent keys only if oMLX supports them.
+- **T-HERMES-05:** oMLX requires an API key and listens on `127.0.0.1:8000` only (verified 2026-12-10).
+  Model `Qwen3.8-Flash-Next-4bit` (vlm, ~104 GB) behind the alias **`agora-main`**, named for the job so
+  both agents can share it; add `coder-main` on a second model only if Q-B4 says they should differ.
+  Operator set the alias and 128k context in oMLX (2026-12-10). Verified from `hermes`: `/v1/models`
+  lists `agora-main` (replacing the folder name), and a completion via the alias returns 200. The key is
+  delivered (401 without, 200 with) via `scripts/push-env.sh OMLX_API_KEY agora-hermes-ts .hermes/.env`.
+  The API reports `max_model_len: 262144` (the model's ceiling), not the configured 128k, so the overlay
+  must set `model.context_length: 131072` itself. **Reasoning model:** thinking comes back in
+  `reasoning_content` and counts against `max_tokens` (a 20-token test returned no content), which feeds Q-A5.
+  Left: build `shared/endpoint-check/` (calls only the alias), and point Hermes at it via the overlay
+  (`providers.omlx`: `base_url`, `key_env: OMLX_API_KEY`, model `agora-main`).
 - **T-HERMES-06:** the overlay must exist before the first manual customisation, so nothing
   goes unrecorded. Diff against `agents/hermes/baseline/config.v1.0.0.yaml`. The decisions are in
   `agents/hermes/notes.md` → "Install as done", with the v1.0.0 deltas in "v1.0.0 re-pin" (now also:
