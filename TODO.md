@@ -73,7 +73,11 @@
   (`hermes chat --oneshot -q`; needs the gateway running in 1.0). Reasoning text shows above answers: a display
   setting to tune in the overlay. Dashboard (`hermes dashboard`, 127.0.0.1:9119) and webapp (gateway,
   `webapp.enabled`, 127.0.0.1:9120) are off; proposal: enable the webapp on loopback, password in the vault,
-  reach it by SSH tunnel. After it passes, (1) decide which of the 52 bundled plugins to disable (left as shipped
+  reach it by SSH tunnel.
+  Operator's first interactive session 2026-12-11: banner shows 6 skills, 18 tools, model `agora-main`; a
+  file round-trip tool call worked. Hermes is eager to act, so trim the enabled toolsets in the overlay
+  (e.g. `image_gen` is on). The default colours were unreadable in one terminal; pin a display skin if
+  that recurs. After it passes, (1) decide which of the 52 bundled plugins to disable (left as shipped
   for now, operator decision 2026-12-10; keep `discord-platform`), then `snapshot-bundled`; (2) delete the
   old home `~hermes/.hermes.v0.23.5-bak`. Run `verify` before and after.
 - **T-HERMES-08:** can't use `hermes update`: the update marker (T-HERMES-06) refuses it. Check out the
