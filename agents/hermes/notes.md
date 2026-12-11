@@ -16,8 +16,15 @@
   (`service_install_choice: decline`). Non-interactive installs skip it anyway; we pass it explicitly. **[tested]**
 - Result: `v1.0.0 (2026.9.24) · stable · local 2e0157dd9307`, Python 3.14.9, clean detached checkout,
   not running, no LaunchAgent, `~/.hermes` 3.1 GB. `--version` says "Update available"; ignore it (D11). **[tested]**
-- Installer **enabled 4 default plugins**: google, hermes-mobile-app-connector, qqbot, weixin. None are
-  needed. **Overlay decision needed (T-HERMES-06)**: disable or uninstall. **[tested + opinion]**
+- Installer **enabled 4 default plugins**: google, hermes-mobile-app-connector, qqbot, weixin.
+  **Disable all 4 via the overlay** (`plugins.enabled: []`, all 4 in `plugins.disabled`), not uninstall:
+  a reinstall or `hermes update` brings them back, so the overlay check catches them either way
+  (operator decision 2026-12-10). The check must also flag any plugin in neither list, like skills. **[tested]**
+  - `hermes-mobile-app-connector` (v2.0.3): pairs the Hermes phone app. Sends push notifications through
+    a push relay (finished turns, approval waits, cron deliveries) and gives the agent 16 phone tools:
+    calendar, reminders, Health, contacts, location, alarms and timers. Idle until a phone is paired and
+    a relay URL and install key are set. Hooks into every turn (12 lifecycle hooks). A possible later
+    alternative to Discord alerts, but it sends via an external relay. **[upstream: plugin README]**
 - **Overlay deltas** (`config.v1.0.0.yaml`, `_config_version` 57, was 54). Many keys left the seeded file
   and are now code defaults in `hermes_cli/config_defaults.py`; all our keys still exist. **[upstream: source]**
   - `agent.max_turns` default is now **unlimited** (was 500). Our 60 still applies.

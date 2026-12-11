@@ -68,7 +68,10 @@
   lists `agora-main` (replacing the folder name), and a completion via the alias returns 200. The key is
   delivered (401 without, 200 with) via `scripts/push-env.sh OMLX_API_KEY agora-hermes-ts .hermes/.env`.
   The API reports `max_model_len: 262144` (the model's ceiling), not the configured 128k, so the overlay
-  must set `model.context_length: 131072` itself. **Reasoning model:** thinking comes back in
+  must set `model.context_length: 131072` itself. **The 128k cap is not enforced:** a 196,057-token
+  prompt was accepted (HTTP 200, 37 s prefill, ~5.4k tok/s) on 2026-12-10. Either the setting isn't
+  applied or it doesn't cap requests; operator to check `~/.omlx/model_settings.json`. Rely on Hermes's
+  own `context_length` until a re-test shows a rejection. **Reasoning model:** thinking comes back in
   `reasoning_content` and counts against `max_tokens` (a 20-token test returned no content), which feeds Q-A5.
   Left: build `shared/endpoint-check/` (calls only the alias), and point Hermes at it via the overlay
   (`providers.omlx`: `base_url`, `key_env: OMLX_API_KEY`, model `agora-main`).
