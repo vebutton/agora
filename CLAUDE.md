@@ -109,19 +109,19 @@ Date: 2026-11-30
 > Forward-looking operating context only. Archaeology lives in `docs/session-state.md`.
 > Task state lives in `TODO.md`.
 
-**Last (2026-12-10):** PR #1 merged to `main` (`b669a3e`). `reminders/` is gitignored. Hermes re-pinned
-to **v1.0.0** by clean reinstall (T-HERMES-11 closed); the old home is at `~hermes/.hermes.v0.23.5-bak`
-(delete once v1.0.0 is confirmed). Overlay decisions stand but are **not applied**: see
-`agents/hermes/notes.md` → "Install as done" + "v1.0.0 re-pin". Hermes is not running and has no model.
-T-HERMES-05 answers are in (model, 32k→128k context, `:8000` now loopback); see TODO.md item detail.
+**Last (2026-12-10):** PR #1 merged. Hermes re-pinned to **v1.0.0** by clean reinstall (T-HERMES-11);
+old home at `~hermes/.hermes.v0.23.5-bak` (delete once v1.0.0 is confirmed). **T-HERMES-06 closed:** overlay
+applied and verified (`uv run python -m agora.hermes_overlay plan|apply|verify`); self-update blocked by a
+root-owned marker. Secrets standardised on ansible-vault (`scripts/push-env.sh`). oMLX: alias `agora-main`
+(flash-next, 262k native), key delivered to `hermes`. Hermes is configured but **not running**.
+Work is on branch `chore/t-hermes-11-repin-v1`, not pushed, no PR yet.
 
 **Next session — pick up here:**
 1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md and `agents/hermes/notes.md`.
    Start each piece of work on a new branch off `main` (protected, PR required).
-2. Operator steps for T-HERMES-05: create the oMLX alias, raise context to 128k, put the key in
-   `~hermes/.hermes/.env` (Claude gives the exact command).
-3. Agree the order: proposed T-HERMES-06 (overlay + apply/verify tooling) → 05 (alias,
-   endpoint check) → 04 (LaunchDaemon). Decide the 4 default plugins. Then build the overlay.
+2. Push the branch and open a PR if not done.
+3. T-HERMES-05: build `shared/endpoint-check/` (alias only), then T-HERMES-04 (LaunchDaemon).
+   Run `verify` before and after any change on the host.
 
 **Continuity reminders:**
 - Q-A2, Q-A4 and Q-A6 are resolved (2026-11-30). The rest of Q-A5 … Q-C2 were never answered by the research project.

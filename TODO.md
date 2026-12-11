@@ -39,7 +39,7 @@
 - [x] T-HERMES-03 Install Hermes per-user under `hermes`, pinned, and record `agents/hermes/version.lock` (resolved 2026-11-30: v0.23.5 @ a428f534, clean checkout, no service installed)
 - [ ] T-HERMES-04 Generate the LaunchDaemon plist (`UserName=hermes`). Operator installs it. Verify Hermes survives reboot with nobody logged in
 - [ ] T-HERMES-05 Point Hermes at the stable model alias and build the endpoint check (`shared/endpoint-check/`)
-- [ ] T-HERMES-06 Create `agents/hermes/overlay/` and the tooling that applies and verifies it, including token and loop limits
+- [x] T-HERMES-06 Create `agents/hermes/overlay/` and the tooling that applies and verifies it, including token and loop limits (resolved 2026-12-10: overlay + plan/apply/verify applied and passing; self-update blocked by root-owned marker, `hermes update --check` exits 2)
 - [ ] T-HERMES-07 Hermes smoke test: chat, tool call, cron job, Qwen via alias
 - [ ] T-HERMES-08 Upgrade routine (D13) with backup and automatic rollback, implemented for Hermes
 - [ ] T-HERMES-09 Practice upgrade and one rollback end to end, with the overlay reapplied
@@ -83,8 +83,7 @@
   verify fails on any new, gone or changed one (`snapshot-bundled` re-records after review). Revisit
   what to disable after T-HERMES-07 (keep `discord-platform`). `context_length` 131072 and
   `delegation.max_iterations` 30 confirmed 2026-12-10. SOUL.md is overlay-managed (default content). Self-update is blocked by a root-owned marker
-  (notes.md → "Blocking self-update"). Left before closing: operator creates `/etc/hermes/image-provenance.json`,
-  then Claude confirms the refusal with `hermes update --check`/`--plan` only and verify passes.
+  (notes.md → "Blocking self-update"). Marker created by the operator 2026-12-10; `--plan` reports "NOT updatable in place".
   Cosmetic: keys new to a section land after that section's trailing comments.
 
 - **T-HERMES-08:** can't use `hermes update`: the update marker (T-HERMES-06) refuses it. Check out the
