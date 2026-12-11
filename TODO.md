@@ -44,6 +44,7 @@
 - [ ] T-HERMES-08 Upgrade routine (D13) with backup and automatic rollback, implemented for Hermes
 - [ ] T-HERMES-09 Practice upgrade and one rollback end to end, with the overlay reapplied
 - [ ] T-HERMES-10 Release and advisory watcher that alerts only on security fixes or wanted features (D10)
+- [x] T-HERMES-11 Re-pin Hermes to v1.0.0 by clean reinstall, re-baseline the config, recheck the overlay decisions (resolved 2026-12-10: v1.0.0 @ 2e0157dd, `baseline/config.v1.0.0.yaml`, decisions stand with deltas in agents/hermes/notes.md → "v1.0.0 re-pin")
 
 ### PIPE — Track 2: Coding pipeline
 - [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/`
@@ -60,20 +61,22 @@
   keychain and GUI-permission gotchas with a non-logged-in account. Upstream has no macOS
   LaunchDaemon mode. The plan is our plist running `hermes gateway run`. Check Local Network
   Privacy (upstream wraps launchd in osascript for it).
-- **T-HERMES-05:** oMLX serves on `:8000` (all interfaces) and requires an API key. There's no alias
-  yet. The current model is `Qwen3.8-Flash-Next-4bit` (vlm, ~104 GB). Waiting on the operator for:
-  (1) the model choice, since the research project may propose a different one, then create the alias;
-  (2) the oMLX key, which the operator puts in `~hermes/.hermes/.env` (Claude gives the exact command;
-  per-agent keys only if oMLX supports them); (3) the configured context length (≥64k needed);
-  (4) whether binding `:8000` to all interfaces is intentional.
+- **T-HERMES-05:** oMLX requires an API key and now listens on `127.0.0.1:8000` only (operator fixed
+  the all-interfaces leftover; verified 2026-12-10). Model: `Qwen3.8-Flash-Next-4bit` (vlm, ~104 GB),
+  operator decision 2026-12-10; repoint the alias if the research project proposes another. Still to do:
+  (1) operator creates the alias in oMLX; (2) operator raises context from the default 32k to 128k
+  (Hermes needs ≥64k; check memory headroom for the KV cache); (3) Claude gives the exact command
+  to put the oMLX key in `~hermes/.hermes/.env` (per-agent keys only if oMLX supports them).
 - **T-HERMES-06:** the overlay must exist before the first manual customisation, so nothing
-  goes unrecorded. Diff against `agents/hermes/baseline/config.v0.23.5.yaml`. The decisions to make
-  (updates.check, skill curator, bundled skills, loop guardrails) are listed in `agents/hermes/notes.md` →
-  "Install as done".
+  goes unrecorded. Diff against `agents/hermes/baseline/config.v1.0.0.yaml`. The decisions are in
+  `agents/hermes/notes.md` → "Install as done", with the v1.0.0 deltas in "v1.0.0 re-pin" (now also:
+  `delegation.max_iterations`, the 4 default plugins).
 
 ### PIPE
 - **T-PIPE-02:** resolves O1. Also settle how Hermes reads the coder's branch to re-run tests (D20).
-- **T-PIPE-04:** depends on Q-B6 (GitHub credential type).
+- **T-PIPE-04:** depends on Q-B6 (GitHub credential type). From Hermes v1.0.0, turns Hermes starts
+  itself (cron, webhook, Kanban) refuse GitHub API writes, merges and pushes to `main`/`master`
+  (upstream #163453). Check whether a Plane-triggered turn can still push a branch and open a PR.
 
 ## 3. Open questions
 Unanswered research questions (from the concept handoff):

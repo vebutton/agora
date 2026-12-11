@@ -50,3 +50,20 @@ no alias. The current model is Qwen3.8-Flash-Next-4bit. Open: model choice (the 
 may propose another), key placement, context length, whether the bind is intentional.
 
 **Proposed but not agreed:** order T-HERMES-06 → 05 → 04, so the first config change goes through the overlay.
+
+## 2026-12-10 — Session 2: merge, v1.0.0 re-pin, T-HERMES-05 answers
+
+**Closed:** T-HERMES-11 (new, agreed this session). PR #1 merged (`b669a3e`), branch deleted.
+`reminders/` gitignored (first triage sheet). Work is on branch `chore/t-hermes-11-repin-v1`.
+
+**T-HERMES-11 (re-pin):** Hermes v1.0.0 landed 2026-12-08 while v0.23.5 sat unused. The operator chose a
+clean reinstall over waiting for v1.0.1 or staying put: nothing to preserve, so it's the cheapest point
+to move, and the next 1.0.x can be the practice upgrade (T-HERMES-09).
+- `~/.hermes` moved to `~/.hermes.v0.23.5-bak`; tag installer (sha256 = website copy) run with
+  `--no-gateway-service` added. Exit clean, v1.0.0 @ 2e0157dd verified, no service.
+- Ruled out: `hermes update` in place (runs the config migration we distrust; no state worth keeping).
+- Findings and overlay deltas in `agents/hermes/notes.md` → "v1.0.0 re-pin". Headline: max_turns and
+  delegation.max_iterations defaults are now unlimited; installer enables 4 default plugins.
+
+**T-HERMES-05 answers (operator):** model `Qwen3.8-Flash-Next-4bit`; context is oMLX's default 32k,
+raise to 128k; `:8000` all-interfaces bind was a leftover, now loopback (verified with lsof as `hermes`).

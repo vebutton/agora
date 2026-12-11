@@ -78,7 +78,7 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
   and kept alive by a LaunchDaemon. It reaches Qwen through the model alias, its
   customisations are captured as an overlay, and Claude can upgrade it and roll it back on
   demand with a smoke test.
-- **Status:** In progress. Installed and pinned (v0.23.5). Overlay, model, LaunchDaemon next.
+- **Status:** In progress. Installed and pinned (v1.0.0). Overlay, model, LaunchDaemon next.
 - **Depends on:** Nothing. This is the first track.
 
 ### Track 2 — Coding pipeline (PIPE)
@@ -106,18 +106,19 @@ Date: 2026-11-30
 > Forward-looking operating context only. Archaeology lives in `docs/session-state.md`.
 > Task state lives in `TODO.md`.
 
-**Last (2026-11-30):** Hermes v0.23.5 installed and pinned under `hermes` (T-HERMES-01/02/03 closed).
-Overlay decisions made but **not applied**: see `agents/hermes/notes.md` → "Install as done".
-Hermes is not running and has no model configured. All work is in PR #1
-(`chore/t-proj-01-resolved` → `main`), awaiting the operator's review and merge. Check its state first.
+**Last (2026-12-10):** PR #1 merged to `main` (`b669a3e`). `reminders/` is gitignored. Hermes re-pinned
+to **v1.0.0** by clean reinstall (T-HERMES-11 closed); the old home is at `~hermes/.hermes.v0.23.5-bak`
+(delete once v1.0.0 is confirmed). Overlay decisions stand but are **not applied**: see
+`agents/hermes/notes.md` → "Install as done" + "v1.0.0 re-pin". Hermes is not running and has no model.
+T-HERMES-05 answers are in (model, 32k→128k context, `:8000` now loopback); see TODO.md item detail.
 
 **Next session — pick up here:**
 1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md and `agents/hermes/notes.md`.
-2. Collect the operator's answers for T-HERMES-05 (TODO.md item detail): model choice (the
-   research project may propose a new one), oMLX key → give the exact command to put it in
-   `~hermes/.hermes/.env`, context length, `:8000` bind.
+   Start each piece of work on a new branch off `main` (protected, PR required).
+2. Operator steps for T-HERMES-05: create the oMLX alias, raise context to 128k, put the key in
+   `~hermes/.hermes/.env` (Claude gives the exact command).
 3. Agree the order: proposed T-HERMES-06 (overlay + apply/verify tooling) → 05 (alias,
-   endpoint check) → 04 (LaunchDaemon). Then build the overlay from the recorded decisions.
+   endpoint check) → 04 (LaunchDaemon). Decide the 4 default plugins. Then build the overlay.
 
 **Continuity reminders:**
 - Q-A2, Q-A4 and Q-A6 are resolved (2026-11-30). The rest of Q-A5 … Q-C2 were never answered by the research project.

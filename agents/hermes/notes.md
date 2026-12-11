@@ -5,7 +5,32 @@
 > LLM host. **[opinion]** = our judgement. Nothing here is [tested] yet.
 > Upstream: github.com/NousResearch/hermes-agent · docs: hermes-agent.nousresearch.com/docs
 
-## Version to pin (Q-A4)
+## v1.0.0 re-pin (T-HERMES-11, 2026-12-10)
+- **Pin: v1.0.0** (released 2026-12-08, CI tests partly waived), operator go-ahead 2026-12-10. Commit
+  `2e0157dd930767521e3f9ed1a7f61a7b59a0576d`, tag object `c53eb4ed…`. Skipped v0.23.6 (2026-12-01,
+  ~586-PR rollup). Advisories since 2026-11-25 are patched in ≤0.23.4, so v0.23.5 was never exposed. **[tested]**
+- **Clean reinstall, not an upgrade:** nothing ran or was customised. `~/.hermes` was moved to
+  `~hermes/.hermes.v0.23.5-bak` (delete once v1.0.0 is confirmed), then the tag's installer (sha256
+  matches the website copy) was run with the flags in `version.lock`. **[tested]**
+- **New flag `--no-gateway-service`:** declines the login service and saves the choice
+  (`service_install_choice: decline`). Non-interactive installs skip it anyway; we pass it explicitly. **[tested]**
+- Result: `v1.0.0 (2026.9.24) · stable · local 2e0157dd9307`, Python 3.14.9, clean detached checkout,
+  not running, no LaunchAgent, `~/.hermes` 3.1 GB. `--version` says "Update available"; ignore it (D11). **[tested]**
+- Installer **enabled 4 default plugins**: google, hermes-mobile-app-connector, qqbot, weixin. None are
+  needed. **Overlay decision needed (T-HERMES-06)**: disable or uninstall. **[tested + opinion]**
+- **Overlay deltas** (`config.v1.0.0.yaml`, `_config_version` 57, was 54). Many keys left the seeded file
+  and are now code defaults in `hermes_cli/config_defaults.py`; all our keys still exist. **[upstream: source]**
+  - `agent.max_turns` default is now **unlimited** (was 500). Our 60 still applies.
+  - `delegation.max_iterations` default is now **unlimited** (was 250). **Add it to the overlay.**
+  - `curator.enabled` still defaults true (installer says first pass ~7 days after install). Our false applies.
+  - `tool_loop_guardrails.hard_stop_enabled` still needed: `subagent` and `api_server` are still
+    "attended". New `non_interactive_hard_stop_enabled: true` covers gateway/cron. Loop caps fire regardless.
+  - `telemetry.shared_metrics` still defaults off; `updates.check` still true; memory and nudge keys unchanged.
+  - Dashboard and `hermes serve` chats now run in the gateway unless `dashboard.sessions: legacy`.
+    Recheck the Q-A6 tunnel plan at T-HERMES-04. `webapp` is off, `127.0.0.1:9120`.
+  - Unattended turns (cron, webhook, Kanban) refuse GitHub API writes and pushes to `main`. See T-PIPE-04.
+
+## Version to pin (Q-A4) — v0.23.5 findings, superseded by the v1.0.0 re-pin above
 - **Pin: v0.23.5**, confirmed by the operator 2026-11-30. Commit
   `a428f5344f777ccafe389c79d5b09384abef1437`. The tag is annotated, and the tag object is
   `bdd68e22…`, which is **not** the commit. Released 2026-11-28. See `version.lock`. **[tested]**
