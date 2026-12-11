@@ -39,6 +39,13 @@ HERMES_BIN = "/Users/hermes/.local/bin/hermes"  # always the full path (notes.md
 REMOTE_CONFIG = ".hermes/config.yaml"  # relative to the hermes account's home
 KEEP_BACKUPS = 5
 
+# Whole files the overlay owns: overlay file -> path under the hermes home (written mode 600).
+MANAGED_FILES = {"SOUL.md": ".hermes/SOUL.md"}
+
+# Root-owned marker that makes every Hermes update path refuse (CLI, dashboard, /update in chat).
+# Created by the operator (admin step); the agent can't remove it. See notes.md.
+UPDATE_MARKER = "/etc/hermes/image-provenance.json"
+
 
 # --- YAML ----------------------------------------------------------------------
 
@@ -212,23 +219,78 @@ echo "written; backup: ~/$1.agora-bak-$stamp"
 '''
 
 
+FILE_SCRIPT = r'''set -eu
+f="$HOME/$1"
+umask 077
+tmp="$f.agora-tmp.$$"
+trap 'rm -f "$tmp"' EXIT
+cat > "$tmp"
+chmod 600 "$tmp"
+[ -f "$f" ] && cp -p "$f" "$f.agora-bak-$2"
+mv "$tmp" "$f"
+trap - EXIT
+echo "written: ~/$1"
+'''
+
+
+def fetch_file(remote: str) -> str | None:
+    out = ssh('[ -f "$HOME/$1" ] && cat "$HOME/$1" || printf "\\001missing"', remote)
+    return None if out == "\x01missing" else out
+
+
+def file_changes() -> list[tuple[str, str, str | None, str]]:
+    """(overlay name, remote path, current text or None, wanted text) for files that differ."""
+    changes = []
+    for name, remote in MANAGED_FILES.items():
+        wanted = (OVERLAY.parent / name).read_text()
+        current = fetch_file(remote)
+        if current != wanted:
+            changes.append((name, remote, current, wanted))
+    return changes
+
+
+def marker_problems() -> list[str]:
+    out = ssh('f=$1; [ -f "$f" ] || { echo missing; exit 0; }; '
+              'echo "$(stat -f "%Su %Lp" "$f")"; cat "$f"', UPDATE_MARKER)
+    if out.strip() == "missing":
+        return [f"UPDATES  {UPDATE_MARKER} is missing: Hermes can update itself (operator admin step)"]
+    owner_mode, _, body = out.partition("\n")
+    problems = []
+    if owner_mode.strip() != "root 644":
+        problems.append(f"UPDATES  {UPDATE_MARKER} is '{owner_mode.strip()}', expected 'root 644'")
+    try:
+        marker = json.loads(body)
+        if (marker.get("schema"), marker.get("deployment_kind"), marker.get("manager")) != (1, "image", "agora"):
+            problems.append(f"UPDATES  {UPDATE_MARKER} has unexpected content")
+    except json.JSONDecodeError:
+        problems.append(f"UPDATES  {UPDATE_MARKER} is not valid JSON (Hermes still refuses, but fix it)")
+    return problems
+
+
 def cmd_plan(_: argparse.Namespace) -> int:
     current, _, merged = build()
-    if not show_diff(current, merged):
-        print("No changes: host config already matches the overlay.")
+    changed = show_diff(current, merged)
+    for name, remote, cur, wanted in file_changes():
+        changed = True
+        sys.stdout.writelines(difflib.unified_diff((cur or "").splitlines(True), wanted.splitlines(True),
+                                                   f"host/{remote}", f"overlay/{name}", n=1))
+    if not changed:
+        print("No changes: host already matches the overlay.")
     return 0
 
 
 def cmd_apply(_: argparse.Namespace) -> int:
     current, sha, merged = build()
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     if not show_diff(current, merged):
         print("No changes: host config already matches the overlay.")
     else:
-        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
         print(ssh(APPLY_SCRIPT, REMOTE_CONFIG, sha, stamp, str(KEEP_BACKUPS + 1),
                   stdin=merged.encode()).strip())
-        if gateway_running():
-            print("NOTE: the gateway is running; restart it for the change to take effect.")
+    for name, remote, _cur, wanted in file_changes():
+        print(ssh(FILE_SCRIPT, remote, stamp, stdin=wanted.encode()).strip())
+    if gateway_running():
+        print("NOTE: the gateway is running; restart it for changes to take effect.")
     return cmd_verify(_)
 
 
@@ -250,6 +312,8 @@ def cmd_verify(_: argparse.Namespace) -> int:
                          overlay["skills"]["disabled"]):
         problems.append(f"SKILL    {name} is installed but neither kept nor disabled")
     problems += plugin_problems(host_plugins(), inv, overlay)
+    problems += [f"FILE     ~/{remote} differs from overlay/{name}" for name, remote, _c, _w in file_changes()]
+    problems += marker_problems()
 
     if problems:
         print("\n".join(problems))

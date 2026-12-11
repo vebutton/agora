@@ -82,9 +82,13 @@
   most enabled) are left as shipped (operator decision 2026-12-10) and snapshotted in `inventory.yaml`;
   verify fails on any new, gone or changed one (`snapshot-bundled` re-records after review). Revisit
   what to disable after T-HERMES-07 (keep `discord-platform`). `context_length` 131072 and
-  `delegation.max_iterations` 30 confirmed 2026-12-10. Left before closing: (1) block the self-update
-  paths (`/update` in chat, dashboard Update now), if config allows (D2); (2) SOUL.md under the overlay.
+  `delegation.max_iterations` 30 confirmed 2026-12-10. SOUL.md is overlay-managed (default content). Self-update is blocked by a root-owned marker
+  (notes.md → "Blocking self-update"). Left before closing: operator creates `/etc/hermes/image-provenance.json`,
+  then Claude confirms the refusal with `hermes update --check`/`--plan` only and verify passes.
   Cosmetic: keys new to a section land after that section's trailing comments.
+
+- **T-HERMES-08:** can't use `hermes update`: the update marker (T-HERMES-06) refuses it. Check out the
+  new SHA in the checkout and rebuild the env ourselves; find out what `hermes update` runs after the pull.
 
 ### PIPE
 - **T-PIPE-02:** resolves O1. Also settle how Hermes reads the coder's branch to re-run tests (D20).

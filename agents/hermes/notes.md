@@ -36,6 +36,17 @@
   - Dashboard and `hermes serve` chats now run in the gateway unless `dashboard.sessions: legacy`.
     Recheck the Q-A6 tunnel plan at T-HERMES-04. `webapp` is off, `127.0.0.1:9120`.
   - Unattended turns (cron, webhook, Kanban) refuse GitHub API writes and pushes to `main`. See T-PIPE-04.
+- **Blocking self-update (D2), 2026-12-10.** Every update path (`hermes update`, the dashboard's
+  Update now, `/update` in chat, which runs the CLI) goes through `evaluate_update_admission`
+  (`hermes_cli/update_contract.py`). Its first layer is a root-owned marker,
+  `/etc/hermes/image-provenance.json` = `{"schema": 1, "deployment_kind": "image", "manager": "agora"}`:
+  present means refuse. Only the two update modules read it, so no other side effects. Chosen over the
+  install stamp (`install-stamp.json` `"source": "commit-build"`), which `hermes` could edit and the
+  installer rewrites. Operator admin step; verify checks it exists, is root 644, and has that content.
+  The refusal text says "hermes update" because `agora` is an unknown manager; cosmetic. **Consequence for
+  T-HERMES-08: our upgrade routine can't use `hermes update`**; it checks out the new SHA and rebuilds
+  the env itself. **[upstream: source]**
+- `SOUL.md` is overlay-managed (`overlay/SOUL.md`, the shipped default, unchanged). **[tested]**
 
 ## Version to pin (Q-A4) — v0.23.5 findings, superseded by the v1.0.0 re-pin above
 - **Pin: v0.23.5**, confirmed by the operator 2026-11-30. Commit
