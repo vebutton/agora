@@ -53,8 +53,8 @@ may propose another), key placement, context length, whether the bind is intenti
 
 ## 2026-12-10 — Session 2: merge, v1.0.0 re-pin, T-HERMES-05 answers
 
-**Closed:** T-HERMES-11 (new, agreed this session). PR #1 merged (`b669a3e`), branch deleted.
-`reminders/` gitignored (first triage sheet). Work is on branch `chore/t-hermes-11-repin-v1`.
+**Closed:** T-HERMES-11 (new, agreed this session), T-HERMES-06. PR #1 merged (`b669a3e`); the session's
+work merged as PR #2 (`f9a04e7`). `reminders/` gitignored (first triage sheet). Order 06 → 05 → 04 agreed.
 
 **T-HERMES-11 (re-pin):** Hermes v1.0.0 landed 2026-12-08 while v0.23.5 sat unused. The operator chose a
 clean reinstall over waiting for v1.0.1 or staying put: nothing to preserve, so it's the cheapest point
@@ -67,3 +67,27 @@ to move, and the next 1.0.x can be the practice upgrade (T-HERMES-09).
 
 **T-HERMES-05 answers (operator):** model `Qwen3.8-Flash-Next-4bit`; context is oMLX's default 32k,
 raise to 128k; `:8000` all-interfaces bind was a leftover, now loopback (verified with lsof as `hermes`).
+
+**Secrets standard (operator decision):** ansible-vault `.env.local` is the single store; Keychain only
+for the SSH key passphrase. Reasons: it travels to the Linux VPS and other machines, gives one reviewable
+list, and Keychain can't serve a LaunchDaemon account anyway (locked login keychain). `scripts/push-env.sh`
+delivers one value via SSH stdin into an agent's `.env` (tested with dummy values first). Rule: never source
+the vault into Claude's shell. The script moved from `shared/secrets/` because `.gitignore` ignores every
+`secrets/` dir (kept as a safety net). Key renamed `OMLX_STUDIO_API_KEY` → `OMLX_API_KEY`.
+
+**oMLX:** alias `agora-main` (per-model `model_alias` in oMLX; Sage proposed `hermes-main`/`coder-main`,
+but one alias per model means two agents sharing a model can't each have one). Context test: a 196,057-token
+prompt was accepted at a "128k" setting; the operator then left oMLX at flash-next's native 262,144. Hermes
+compacts at 131,072 (confirmed).
+
+**T-HERMES-06 (overlay):** ruamel.yaml round-trip (comment-preserving; tested identical on the baseline).
+Findings while building: `hermes-agent` skill can't be disabled (38 disabled, not 39); a skill body quoting
+`name: security-reviewer` caused a false positive, fixed by reading frontmatter only; 52 bundled plugins
+live in the checkout, now tracked via `hermes plugins list --json`. Self-update: every path goes through
+`evaluate_update_admission`. Chose the root-owned `/etc/hermes/image-provenance.json` over the install
+stamp (`source: commit-build`), which `hermes` could edit and the installer rewrites.
+- Mistake caught by the permission classifier: a test of the refusal gate included a real
+  `hermes update --yes`, which would have upgraded without go-ahead if the gate failed (D11). It didn't run.
+  The confirmation used only `--check` (exit 2) and `--plan` ("NOT updatable in place").
+- Open questions answered: why Hermes has no native "non-default config" management (the live file is its
+  only truth; migrations rewrite it; no drift check). Idea parked in Unscheduled: overlay-only config.

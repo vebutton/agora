@@ -81,7 +81,7 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
   and kept alive by a LaunchDaemon. It reaches Qwen through the model alias, its
   customisations are captured as an overlay, and Claude can upgrade it and roll it back on
   demand with a smoke test.
-- **Status:** In progress. Installed and pinned (v1.0.0). Overlay, model, LaunchDaemon next.
+- **Status:** In progress. v1.0.0 pinned, overlay applied. Endpoint check, LaunchDaemon next.
 - **Depends on:** Nothing. This is the first track.
 
 ### Track 2 — Coding pipeline (PIPE)
@@ -109,25 +109,23 @@ Date: 2026-11-30
 > Forward-looking operating context only. Archaeology lives in `docs/session-state.md`.
 > Task state lives in `TODO.md`.
 
-**Last (2026-12-10):** PR #1 merged. Hermes re-pinned to **v1.0.0** by clean reinstall (T-HERMES-11);
-old home at `~hermes/.hermes.v0.23.5-bak` (delete once v1.0.0 is confirmed). **T-HERMES-06 closed:** overlay
-applied and verified (`uv run python -m agora.hermes_overlay plan|apply|verify`); self-update blocked by a
-root-owned marker. Secrets standardised on ansible-vault (`scripts/push-env.sh`). oMLX: alias `agora-main`
-(flash-next, 262k native), key delivered to `hermes`. Hermes is configured but **not running**.
-Work is on branch `chore/t-hermes-11-repin-v1`, not pushed, no PR yet.
+**Last (2026-12-10):** All work merged (PR #1, PR #2). Hermes **v1.0.0** pinned (T-HERMES-11), overlay
+applied and verified (T-HERMES-06 closed), self-update blocked by a root-owned marker, secrets on
+ansible-vault, oMLX alias `agora-main` live with the key delivered. Hermes is configured but **not running**.
 
 **Next session — pick up here:**
-1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md and `agents/hermes/notes.md`.
-   Start each piece of work on a new branch off `main` (protected, PR required).
-2. Push the branch and open a PR if not done.
-3. T-HERMES-05: build `shared/endpoint-check/` (alias only), then T-HERMES-04 (LaunchDaemon).
-   Run `verify` before and after any change on the host.
+1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md and `agents/hermes/notes.md`. Check whether the
+   session-close PR (`chore/session-2-close`) is merged. New work goes on a new branch off `main`.
+2. Run `uv run python -m agora.hermes_overlay verify` to confirm the host hasn't drifted.
+3. T-HERMES-05: build `shared/endpoint-check/` (TODO.md item detail). Then T-HERMES-04: write the
+   LaunchDaemon plist and hand the operator the install commands.
 
 **Continuity reminders:**
 - Q-A2, Q-A4 and Q-A6 are resolved (2026-11-30). The rest of Q-A5 … Q-C2 were never answered by the research project.
   They're open in TODO.md §3. Don't treat any of them as settled.
 - LiteLLM is ruled out as a gateway (D7). Don't propose it.
-- Never run `hermes doctor --fix` (drops config fields). Always call Hermes by full path.
+- Never run `hermes doctor --fix` (drops config fields), and never `hermes update` (the marker refuses it;
+  T-HERMES-08 does its own checkout). Always call Hermes by full path.
 - Agent accounts follow `shared/access/macos-service-accounts.md` (incl. `com.apple.access_ssh`).
 
 **Session continuity:** Next session is a cold start. Re-read CLAUDE.md before doing
