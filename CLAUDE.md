@@ -61,6 +61,9 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
 - Be direct and concise. Say briefly why before doing anything non-trivial.
 - **Nothing upgrades on the LLM host without the operator's explicit go-ahead** (D11).
   Watching releases is fine. Acting on them is not.
+- **Secrets:** the only store is `.env.local` (ansible-vault, gitignored; template `.env.local.example`).
+  Deliver to an agent with `scripts/push-env.sh`. Never source the vault into Claude's shell,
+  and never put a secret in argv, output or a committed file. Keychain holds only the SSH key passphrase.
 - Anything needing admin rights on the LLM host (LaunchDaemon plist install, oMLX, Podman,
   system settings) is a manual step for the operator. Write the exact commands and hand them over.
 - Ask rather than assume when something is ambiguous. Batch questions.
