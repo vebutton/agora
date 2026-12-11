@@ -65,7 +65,7 @@
   the all-interfaces leftover; verified 2026-12-10). Model: `Qwen3.8-Flash-Next-4bit` (vlm, ~104 GB),
   operator decision 2026-12-10; repoint the alias if the research project proposes another. Still to do:
   (1) operator creates the alias in oMLX; (2) operator raises context from the default 32k to 128k
-  (Hermes needs ≥64k; check memory headroom for the KV cache); (3) deliver the key from the vault:
+  (Hermes needs ≥64k; check memory headroom for the KV cache); (3) ~~deliver the key~~ done 2026-12-10 (401 without, 200 with, from `hermes`), via
   `scripts/push-env.sh OMLX_API_KEY agora-hermes-ts .hermes/.env` (vault dialog = go-ahead);
   the overlay sets `providers.omlx.key_env: OMLX_API_KEY`. Per-agent keys only if oMLX supports them.
 - **T-HERMES-06:** the overlay must exist before the first manual customisation, so nothing
