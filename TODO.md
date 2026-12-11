@@ -57,17 +57,23 @@
 ## 2. Item detail
 
 ### HERMES
-- **T-HERMES-04:** plist install needs admin, so it's an operator step (D4). Watch for
-  keychain and GUI-permission gotchas with a non-logged-in account. Upstream has no macOS
-  LaunchDaemon mode. The plan is our plist running `hermes gateway run`. Check Local Network
-  Privacy (upstream wraps launchd in osascript for it).
+- **T-HERMES-04:** plist `agents/hermes/launchd/com.agora.hermes-gateway.plist` (modelled on upstream's
+  LaunchAgent; `--external-supervisor`, KeepAlive SuccessfulExit=false, no osascript wrapper) installed by
+  the operator 2026-12-11 in the system domain. Gateway runs as `hermes` under launchd; a chat through it
+  works; verify now checks the installed plist and the launchd parent. **Left:** reboot with nobody logged
+  in and confirm the gateway comes back (then close). Re-check Local Network Privacy for the tailnet in
+  Track 2. The plist PATH carries the Node version: T-HERMES-08 must update it on upgrades.
 - **T-HERMES-05 (closed):** run the check with `ssh agora-hermes-ts sh -s < shared/endpoint-check/check.sh`
   (settings via `ENDPOINT_*` env vars, e.g. for `coder` later). It checks: reachable, no-key refused, alias
   listed, a completion returns text (512 tokens of room: the model reasons first; at 20 it returns none).
   oMLX allows the model's native 262,144; Hermes compacts at 131,072.
 - **T-HERMES-06 (closed):** how-to lives in `src/agora/hermes_overlay.py` and notes.md. Cosmetic open point:
   keys new to a section land after that section's trailing comments.
-- **T-HERMES-07:** start with `shared/endpoint-check/check.sh`. After it passes, (1) decide which of the 52 bundled plugins to disable (left as shipped
+- **T-HERMES-07:** start with `shared/endpoint-check/check.sh`. First Hermes→Qwen chat passed 2026-12-11
+  (`hermes chat --oneshot -q`; needs the gateway running in 1.0). Reasoning text shows above answers: a display
+  setting to tune in the overlay. Dashboard (`hermes dashboard`, 127.0.0.1:9119) and webapp (gateway,
+  `webapp.enabled`, 127.0.0.1:9120) are off; proposal: enable the webapp on loopback, password in the vault,
+  reach it by SSH tunnel. After it passes, (1) decide which of the 52 bundled plugins to disable (left as shipped
   for now, operator decision 2026-12-10; keep `discord-platform`), then `snapshot-bundled`; (2) delete the
   old home `~hermes/.hermes.v0.23.5-bak`. Run `verify` before and after.
 - **T-HERMES-08:** can't use `hermes update`: the update marker (T-HERMES-06) refuses it. Check out the

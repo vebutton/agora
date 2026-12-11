@@ -46,6 +46,10 @@ MANAGED_FILES = {"SOUL.md": ".hermes/SOUL.md"}
 # Created by the operator (admin step); the agent can't remove it. See notes.md.
 UPDATE_MARKER = "/etc/hermes/image-provenance.json"
 
+# The gateway's LaunchDaemon (T-HERMES-04): installed copy must match the repo.
+DAEMON_PLIST = "/Library/LaunchDaemons/com.agora.hermes-gateway.plist"
+DAEMON_SOURCE = AGENT_DIR / "launchd" / "com.agora.hermes-gateway.plist"
+
 
 # --- YAML ----------------------------------------------------------------------
 
@@ -249,6 +253,26 @@ def file_changes() -> list[tuple[str, str, str | None, str]]:
     return changes
 
 
+def daemon_problems() -> list[str]:
+    """The installed LaunchDaemon matches the repo copy, and its gateway runs under launchd."""
+    out = ssh('f=$1; [ -f "$f" ] || { echo missing; exit 0; }; stat -f "%Su %Lp" "$f"; cat "$f"', DAEMON_PLIST)
+    if out.strip() == "missing":
+        return [f"DAEMON   {DAEMON_PLIST} is not installed (operator admin step)"]
+    owner_mode, _, body = out.partition("\n")
+    problems = []
+    if owner_mode.strip() != "root 644":
+        problems.append(f"DAEMON   {DAEMON_PLIST} is '{owner_mode.strip()}', expected 'root 644'")
+    if body != DAEMON_SOURCE.read_text():
+        problems.append(f"DAEMON   installed plist differs from {DAEMON_SOURCE.relative_to(REPO)}")
+    ppids = ssh('ps -o ppid=,command= -U "$(id -u)" | grep -F "gateway run" | grep -v grep | '
+                'awk "{print \\$1}" || true').split()
+    if not ppids:
+        problems.append("DAEMON   no gateway process is running")
+    elif "1" not in ppids:
+        problems.append(f"DAEMON   gateway running but not under launchd (ppid {', '.join(ppids)})")
+    return problems
+
+
 def marker_problems() -> list[str]:
     out = ssh('f=$1; [ -f "$f" ] || { echo missing; exit 0; }; '
               'echo "$(stat -f "%Su %Lp" "$f")"; cat "$f"', UPDATE_MARKER)
@@ -314,13 +338,14 @@ def cmd_verify(_: argparse.Namespace) -> int:
     problems += plugin_problems(host_plugins(), inv, overlay)
     problems += [f"FILE     ~/{remote} differs from overlay/{name}" for name, remote, _c, _w in file_changes()]
     problems += marker_problems()
+    problems += daemon_problems()
 
     if problems:
         print("\n".join(problems))
         print(f"FAIL: {len(problems)} problem(s).")
         return 1
     print(f"OK: Hermes {lock['version']} @ {lock['commit'][:12]}, overlay matches, "
-          "no unlisted skills or plugins.")
+          "no unlisted skills or plugins, daemon installed and running.")
     return 0
 
 
