@@ -61,6 +61,9 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
 - Be direct and concise. Say briefly why before doing anything non-trivial.
 - **Nothing upgrades on the LLM host without the operator's explicit go-ahead** (D11).
   Watching releases is fine. Acting on them is not.
+- **Secrets:** the only store is `.env.local` (ansible-vault, gitignored; template `.env.local.example`).
+  Deliver to an agent with `scripts/push-env.sh`. Never source the vault into Claude's shell,
+  and never put a secret in argv, output or a committed file. Keychain holds only the SSH key passphrase.
 - Anything needing admin rights on the LLM host (LaunchDaemon plist install, oMLX, Podman,
   system settings) is a manual step for the operator. Write the exact commands and hand them over.
 - Ask rather than assume when something is ambiguous. Batch questions.
@@ -78,7 +81,7 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
   and kept alive by a LaunchDaemon. It reaches Qwen through the model alias, its
   customisations are captured as an overlay, and Claude can upgrade it and roll it back on
   demand with a smoke test.
-- **Status:** In progress. Installed and pinned (v0.23.5). Overlay, model, LaunchDaemon next.
+- **Status:** In progress. Installed and pinned (v1.0.0). Overlay, model, LaunchDaemon next.
 - **Depends on:** Nothing. This is the first track.
 
 ### Track 2 — Coding pipeline (PIPE)
@@ -106,18 +109,19 @@ Date: 2026-11-30
 > Forward-looking operating context only. Archaeology lives in `docs/session-state.md`.
 > Task state lives in `TODO.md`.
 
-**Last (2026-11-30):** Hermes v0.23.5 installed and pinned under `hermes` (T-HERMES-01/02/03 closed).
-Overlay decisions made but **not applied**: see `agents/hermes/notes.md` → "Install as done".
-Hermes is not running and has no model configured. All work is in PR #1
-(`chore/t-proj-01-resolved` → `main`), awaiting the operator's review and merge. Check its state first.
+**Last (2026-12-10):** PR #1 merged. Hermes re-pinned to **v1.0.0** by clean reinstall (T-HERMES-11);
+old home at `~hermes/.hermes.v0.23.5-bak` (delete once v1.0.0 is confirmed). **T-HERMES-06 closed:** overlay
+applied and verified (`uv run python -m agora.hermes_overlay plan|apply|verify`); self-update blocked by a
+root-owned marker. Secrets standardised on ansible-vault (`scripts/push-env.sh`). oMLX: alias `agora-main`
+(flash-next, 262k native), key delivered to `hermes`. Hermes is configured but **not running**.
+Work is on branch `chore/t-hermes-11-repin-v1`, not pushed, no PR yet.
 
 **Next session — pick up here:**
 1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md and `agents/hermes/notes.md`.
-2. Collect the operator's answers for T-HERMES-05 (TODO.md item detail): model choice (the
-   research project may propose a new one), oMLX key → give the exact command to put it in
-   `~hermes/.hermes/.env`, context length, `:8000` bind.
-3. Agree the order: proposed T-HERMES-06 (overlay + apply/verify tooling) → 05 (alias,
-   endpoint check) → 04 (LaunchDaemon). Then build the overlay from the recorded decisions.
+   Start each piece of work on a new branch off `main` (protected, PR required).
+2. Push the branch and open a PR if not done.
+3. T-HERMES-05: build `shared/endpoint-check/` (alias only), then T-HERMES-04 (LaunchDaemon).
+   Run `verify` before and after any change on the host.
 
 **Continuity reminders:**
 - Q-A2, Q-A4 and Q-A6 are resolved (2026-11-30). The rest of Q-A5 … Q-C2 were never answered by the research project.

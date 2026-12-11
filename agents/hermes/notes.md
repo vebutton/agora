@@ -5,7 +5,50 @@
 > LLM host. **[opinion]** = our judgement. Nothing here is [tested] yet.
 > Upstream: github.com/NousResearch/hermes-agent · docs: hermes-agent.nousresearch.com/docs
 
-## Version to pin (Q-A4)
+## v1.0.0 re-pin (T-HERMES-11, 2026-12-10)
+- **Pin: v1.0.0** (released 2026-12-08, CI tests partly waived), operator go-ahead 2026-12-10. Commit
+  `2e0157dd930767521e3f9ed1a7f61a7b59a0576d`, tag object `c53eb4ed…`. Skipped v0.23.6 (2026-12-01,
+  ~586-PR rollup). Advisories since 2026-11-25 are patched in ≤0.23.4, so v0.23.5 was never exposed. **[tested]**
+- **Clean reinstall, not an upgrade:** nothing ran or was customised. `~/.hermes` was moved to
+  `~hermes/.hermes.v0.23.5-bak` (delete once v1.0.0 is confirmed), then the tag's installer (sha256
+  matches the website copy) was run with the flags in `version.lock`. **[tested]**
+- **New flag `--no-gateway-service`:** declines the login service and saves the choice
+  (`service_install_choice: decline`). Non-interactive installs skip it anyway; we pass it explicitly. **[tested]**
+- Result: `v1.0.0 (2026.9.24) · stable · local 2e0157dd9307`, Python 3.14.9, clean detached checkout,
+  not running, no LaunchAgent, `~/.hermes` 3.1 GB. `--version` says "Update available"; ignore it (D11). **[tested]**
+- Installer **enabled 4 default plugins**: google, hermes-mobile-app-connector, qqbot, weixin.
+  **Disable all 4 via the overlay** (`plugins.enabled: []`, all 4 in `plugins.disabled`), not uninstall:
+  a reinstall or `hermes update` brings them back, so the overlay check catches them either way
+  (operator decision 2026-12-10). The check must also flag any plugin in neither list, like skills. **[tested]**
+  - `hermes-mobile-app-connector` (v2.0.3): pairs the Hermes phone app. Sends push notifications through
+    a push relay (finished turns, approval waits, cron deliveries) and gives the agent 16 phone tools:
+    calendar, reminders, Health, contacts, location, alarms and timers. Idle until a phone is paired and
+    a relay URL and install key are set. Hooks into every turn (12 lifecycle hooks). A possible later
+    alternative to Discord alerts, but it sends via an external relay. **[upstream: plugin README]**
+- **Overlay deltas** (`config.v1.0.0.yaml`, `_config_version` 57, was 54). Many keys left the seeded file
+  and are now code defaults in `hermes_cli/config_defaults.py`; all our keys still exist. **[upstream: source]**
+  - `agent.max_turns` default is now **unlimited** (was 500). Our 60 still applies.
+  - `delegation.max_iterations` default is now **unlimited** (was 250). **Add it to the overlay.**
+  - `curator.enabled` still defaults true (installer says first pass ~7 days after install). Our false applies.
+  - `tool_loop_guardrails.hard_stop_enabled` still needed: `subagent` and `api_server` are still
+    "attended". New `non_interactive_hard_stop_enabled: true` covers gateway/cron. Loop caps fire regardless.
+  - `telemetry.shared_metrics` still defaults off; `updates.check` still true; memory and nudge keys unchanged.
+  - Dashboard and `hermes serve` chats now run in the gateway unless `dashboard.sessions: legacy`.
+    Recheck the Q-A6 tunnel plan at T-HERMES-04. `webapp` is off, `127.0.0.1:9120`.
+  - Unattended turns (cron, webhook, Kanban) refuse GitHub API writes and pushes to `main`. See T-PIPE-04.
+- **Blocking self-update (D2), 2026-12-10.** Every update path (`hermes update`, the dashboard's
+  Update now, `/update` in chat, which runs the CLI) goes through `evaluate_update_admission`
+  (`hermes_cli/update_contract.py`). Its first layer is a root-owned marker,
+  `/etc/hermes/image-provenance.json` = `{"schema": 1, "deployment_kind": "image", "manager": "agora"}`:
+  present means refuse. Only the two update modules read it, so no other side effects. Chosen over the
+  install stamp (`install-stamp.json` `"source": "commit-build"`), which `hermes` could edit and the
+  installer rewrites. Operator admin step; verify checks it exists, is root 644, and has that content.
+  The refusal text says "hermes update" because `agora` is an unknown manager; cosmetic. **Consequence for
+  T-HERMES-08: our upgrade routine can't use `hermes update`**; it checks out the new SHA and rebuilds
+  the env itself. **[upstream: source]**
+- `SOUL.md` is overlay-managed (`overlay/SOUL.md`, the shipped default, unchanged). **[tested]**
+
+## Version to pin (Q-A4) — v0.23.5 findings, superseded by the v1.0.0 re-pin above
 - **Pin: v0.23.5**, confirmed by the operator 2026-11-30. Commit
   `a428f5344f777ccafe389c79d5b09384abef1437`. The tag is annotated, and the tag object is
   `bdd68e22…`, which is **not** the commit. Released 2026-11-28. See `version.lock`. **[tested]**

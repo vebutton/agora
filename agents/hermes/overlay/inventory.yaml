@@ -1,0 +1,69 @@
+# What agora expects to be installed and switched on. `verify` fails on any
+# installed skill or plugin that is neither kept here nor listed as disabled in
+# config.yaml: `hermes update` re-seeds bundled skills and new ones start enabled.
+skills:
+  essential: [hermes-agent]     # Hermes refuses to disable it
+  keep:
+    - codebase-inspection
+    - github
+    - requesting-code-review
+    - systematic-debugging
+    - test-driven-development
+plugins:
+  keep: []
+  # Bundled plugins ship inside the code checkout; most are enabled by default.
+  # Left as shipped for now (operator decision 2026-12-10); revisit after the smoke
+  # test (T-HERMES-07). Written by `snapshot-bundled`; verify fails on any change.
+  bundled:
+    a2a-platform: enabled
+    basic: enabled
+    bluebubbles-platform: enabled
+    browser-browser-use: enabled
+    browser-browserbase: enabled
+    browser-firecrawl: enabled
+    buzz-platform: enabled
+    chronos: not enabled
+    deepinfra: enabled
+    default: enabled
+    discord-platform: enabled
+    disk-cleanup: not enabled
+    drain: enabled
+    email-platform: enabled
+    fal: enabled
+    google_chat-platform: enabled
+    irc-platform: enabled
+    krea: enabled
+    line-platform: enabled
+    matrix-platform: enabled
+    mattermost-platform: enabled
+    meta-ai-image-gen: enabled
+    nous: enabled
+    ntfy-platform: enabled
+    openai: enabled
+    openai-codex: enabled
+    openrouter: enabled
+    photon-platform: enabled
+    raft-platform: enabled
+    security-guidance: not enabled
+    self-hosted: enabled
+    session-token: enabled
+    signal-platform: enabled
+    simplex-platform: enabled
+    slack-platform: enabled
+    sms-platform: enabled
+    teams-platform: enabled
+    telegram-platform: enabled
+    web-brave-free: enabled
+    web-ddgs: enabled
+    web-exa: enabled
+    web-firecrawl: enabled
+    web-keenable: enabled
+    web-openai-native: enabled
+    web-parallel: enabled
+    web-perplexity: enabled
+    web-searxng: enabled
+    web-tavily: enabled
+    web-xai: enabled
+    whatsapp-platform: enabled
+    whatsapp_cloud-platform: enabled
+    xai: enabled

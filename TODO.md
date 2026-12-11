@@ -39,11 +39,12 @@
 - [x] T-HERMES-03 Install Hermes per-user under `hermes`, pinned, and record `agents/hermes/version.lock` (resolved 2026-11-30: v0.23.5 @ a428f534, clean checkout, no service installed)
 - [ ] T-HERMES-04 Generate the LaunchDaemon plist (`UserName=hermes`). Operator installs it. Verify Hermes survives reboot with nobody logged in
 - [ ] T-HERMES-05 Point Hermes at the stable model alias and build the endpoint check (`shared/endpoint-check/`)
-- [ ] T-HERMES-06 Create `agents/hermes/overlay/` and the tooling that applies and verifies it, including token and loop limits
+- [x] T-HERMES-06 Create `agents/hermes/overlay/` and the tooling that applies and verifies it, including token and loop limits (resolved 2026-12-10: overlay + plan/apply/verify applied and passing; self-update blocked by root-owned marker, `hermes update --check` exits 2)
 - [ ] T-HERMES-07 Hermes smoke test: chat, tool call, cron job, Qwen via alias
 - [ ] T-HERMES-08 Upgrade routine (D13) with backup and automatic rollback, implemented for Hermes
 - [ ] T-HERMES-09 Practice upgrade and one rollback end to end, with the overlay reapplied
 - [ ] T-HERMES-10 Release and advisory watcher that alerts only on security fixes or wanted features (D10)
+- [x] T-HERMES-11 Re-pin Hermes to v1.0.0 by clean reinstall, re-baseline the config, recheck the overlay decisions (resolved 2026-12-10: v1.0.0 @ 2e0157dd, `baseline/config.v1.0.0.yaml`, decisions stand with deltas in agents/hermes/notes.md → "v1.0.0 re-pin")
 
 ### PIPE — Track 2: Coding pipeline
 - [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/`
@@ -60,20 +61,39 @@
   keychain and GUI-permission gotchas with a non-logged-in account. Upstream has no macOS
   LaunchDaemon mode. The plan is our plist running `hermes gateway run`. Check Local Network
   Privacy (upstream wraps launchd in osascript for it).
-- **T-HERMES-05:** oMLX serves on `:8000` (all interfaces) and requires an API key. There's no alias
-  yet. The current model is `Qwen3.8-Flash-Next-4bit` (vlm, ~104 GB). Waiting on the operator for:
-  (1) the model choice, since the research project may propose a different one, then create the alias;
-  (2) the oMLX key, which the operator puts in `~hermes/.hermes/.env` (Claude gives the exact command;
-  per-agent keys only if oMLX supports them); (3) the configured context length (≥64k needed);
-  (4) whether binding `:8000` to all interfaces is intentional.
-- **T-HERMES-06:** the overlay must exist before the first manual customisation, so nothing
-  goes unrecorded. Diff against `agents/hermes/baseline/config.v0.23.5.yaml`. The decisions to make
-  (updates.check, skill curator, bundled skills, loop guardrails) are listed in `agents/hermes/notes.md` →
-  "Install as done".
+- **T-HERMES-05:** oMLX requires an API key and listens on `127.0.0.1:8000` only (verified 2026-12-10).
+  Model `Qwen3.8-Flash-Next-4bit` (vlm, ~104 GB) behind the alias **`agora-main`**, named for the job so
+  both agents can share it; add `coder-main` on a second model only if Q-B4 says they should differ.
+  Operator set the alias and 128k context in oMLX (2026-12-10). Verified from `hermes`: `/v1/models`
+  lists `agora-main` (replacing the folder name), and a completion via the alias returns 200. The key is
+  delivered (401 without, 200 with) via `scripts/push-env.sh OMLX_API_KEY agora-hermes-ts .hermes/.env`.
+  The API reports `max_model_len: 262144` (the model's ceiling), not the configured 128k, so the overlay
+  must set `model.context_length: 131072` itself. **The 128k cap is not enforced:** a 196,057-token
+  prompt was accepted (HTTP 200, 37 s prefill, ~5.4k tok/s) on 2026-12-10. Either the setting isn't
+  applied or it doesn't cap requests; operator to check `~/.omlx/model_settings.json`. Rely on Hermes's
+  own `context_length` until a re-test shows a rejection. **Reasoning model:** thinking comes back in
+  `reasoning_content` and counts against `max_tokens` (a 20-token test returned no content), which feeds Q-A5.
+  Left: build `shared/endpoint-check/` (calls only the alias), and point Hermes at it via the overlay
+  (`providers.omlx`: `base_url`, `key_env: OMLX_API_KEY`, model `agora-main`).
+- **T-HERMES-06:** built and applied 2026-12-10. Overlay: `agents/hermes/overlay/config.yaml` +
+  `inventory.yaml`. Tooling: `uv run python -m agora.hermes_overlay plan|apply|verify` (atomic write,
+  sha check against the plan, 5 backups on the host; verify checks pin, every overlay key, unlisted
+  skills/plugins). Hermes reads it back as intended (`hermes config get`). Bundled plugins (52,
+  most enabled) are left as shipped (operator decision 2026-12-10) and snapshotted in `inventory.yaml`;
+  verify fails on any new, gone or changed one (`snapshot-bundled` re-records after review). Revisit
+  what to disable after T-HERMES-07 (keep `discord-platform`). `context_length` 131072 and
+  `delegation.max_iterations` 30 confirmed 2026-12-10. SOUL.md is overlay-managed (default content). Self-update is blocked by a root-owned marker
+  (notes.md → "Blocking self-update"). Marker created by the operator 2026-12-10; `--plan` reports "NOT updatable in place".
+  Cosmetic: keys new to a section land after that section's trailing comments.
+
+- **T-HERMES-08:** can't use `hermes update`: the update marker (T-HERMES-06) refuses it. Check out the
+  new SHA in the checkout and rebuild the env ourselves; find out what `hermes update` runs after the pull.
 
 ### PIPE
 - **T-PIPE-02:** resolves O1. Also settle how Hermes reads the coder's branch to re-run tests (D20).
-- **T-PIPE-04:** depends on Q-B6 (GitHub credential type).
+- **T-PIPE-04:** depends on Q-B6 (GitHub credential type). From Hermes v1.0.0, turns Hermes starts
+  itself (cron, webhook, Kanban) refuse GitHub API writes, merges and pushes to `main`/`master`
+  (upstream #163453). Check whether a Plane-triggered turn can still push a branch and open a PR.
 
 ## 3. Open questions
 Unanswered research questions (from the concept handoff):
