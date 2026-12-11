@@ -48,9 +48,9 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
 ## Tech / Tooling
 - **Python 3.14** via **pyenv** (interpreter) + **uv** (env/deps). Commit `pyproject.toml`,
   `.python-version` and `uv.lock`. Do NOT use venv directly, Poetry, Conda or Pipenv.
-- Python tooling runs on the operator's machine. Anything executed *on the LLM host* should
-  stay plain shell, or whatever that account's install provides. Don't assume a Python
-  toolchain under `hermes` or `coder`.
+- Python is fine on the LLM host too (D21): a separate, pinned uv-managed Python per agent
+  account for agora's scripts, installed when a script first needs it. **Never use an agent's
+  own environment** (e.g. Hermes's venv): upgrades replace it. Simple checks can stay shell.
 - Repo layout follows a folder per agent (`agents/<name>/` with `version.lock`, `overlay/`,
   `smoke-test/`, `notes.md`), plus `shared/` for the upgrade routine, endpoint check and access
   notes. Create these as Track 1 work needs them. Don't pre-build them.
@@ -81,7 +81,7 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
   and kept alive by a LaunchDaemon. It reaches Qwen through the model alias, its
   customisations are captured as an overlay, and Claude can upgrade it and roll it back on
   demand with a smoke test.
-- **Status:** In progress. v1.0.0 pinned, overlay applied. Endpoint check, LaunchDaemon next.
+- **Status:** In progress. v1.0.0 pinned, overlay applied, endpoint check passing. LaunchDaemon next.
 - **Depends on:** Nothing. This is the first track.
 
 ### Track 2 — Coding pipeline (PIPE)
