@@ -81,7 +81,7 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
   and kept alive by a LaunchDaemon. It reaches Qwen through the model alias, its
   customisations are captured as an overlay, and Claude can upgrade it and roll it back on
   demand with a smoke test.
-- **Status:** In progress. v1.0.0 pinned, overlay applied, endpoint check passing. LaunchDaemon next.
+- **Status:** In progress. v1.0.0 pinned, overlay applied, endpoint check passing, gateway runs as a LaunchDaemon. Smoke test next.
 - **Depends on:** Nothing. This is the first track.
 
 ### Track 2 — Coding pipeline (PIPE)
@@ -109,20 +109,14 @@ Date: 2026-11-30
 > Forward-looking operating context only. Archaeology lives in `docs/session-state.md`.
 > Task state lives in `TODO.md`.
 
-**Last (2026-12-11):** Merged since last brief: PR #3 (session close), PR #4 (D21 host Python, T-HERMES-05
-endpoint check, closed). **T-HERMES-04 in progress** on branch `chore/t-hermes-04-launchdaemon` (pushed, no PR
-yet): the operator installed `/Library/LaunchDaemons/com.agora.hermes-gateway.plist`; the gateway runs as
-`hermes` under launchd; chats work through it (1.0 CLI chats *need* a running gateway); verify now checks
-the daemon. The operator has chatted interactively. **Pending: the reboot test.**
+**Last (2026-12-11):** T-HERMES-04 closed: the gateway runs as a LaunchDaemon and survived a reboot with no
+console login. CLI chats need the gateway, which is now always up. The operator has chatted interactively.
 
 **Next session — pick up here:**
-1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md and `agents/hermes/notes.md`. If this brief is
-   not on `main`, it lives on branch `chore/t-hermes-04-launchdaemon`: check it out.
-2. Reboot test (T-HERMES-04): the operator restarts the Studio and does not log in. Then run
-   `uv run python -m agora.hermes_overlay verify`, `ssh agora-hermes-ts sh -s < shared/endpoint-check/check.sh`
-   and a one-shot chat (`/Users/hermes/.local/bin/hermes chat --oneshot -q "..."`). All pass → close 04, open the PR.
-3. Then T-HERMES-07 (smoke test): trim toolsets, decide bundled plugins, hide reasoning text, enable the webapp
-   on loopback (proposal in TODO.md), delete `~hermes/.hermes.v0.23.5-bak`.
+1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md and `agents/hermes/notes.md`. Check that the T-HERMES-04
+   PR is merged. Run `verify` and the endpoint check first.
+2. T-HERMES-07 (smoke test, TODO.md item detail): trim toolsets, decide bundled plugins, hide reasoning text,
+   enable the webapp on loopback, then chat / tool call / cron. Delete `~hermes/.hermes.v0.23.5-bak` after.
 
 **Continuity reminders:**
 - Q-A2, Q-A4 and Q-A6 are resolved (2026-11-30). The rest of Q-A5 … Q-C2 were never answered by the research project.
@@ -131,6 +125,7 @@ the daemon. The operator has chatted interactively. **Pending: the reboot test.*
 - Never run `hermes doctor --fix` (drops config fields), and never `hermes update` (the marker refuses it;
   T-HERMES-08 does its own checkout). Always call Hermes by full path.
 - Agent accounts follow `shared/access/macos-service-accounts.md` (incl. `com.apple.access_ssh`).
+- After any reboot, nothing on the LLM host runs until the operator unlocks FileVault (SSH unlock).
 
 **Session continuity:** Next session is a cold start. Re-read CLAUDE.md before doing
 anything. Sessions are never re-entered. End-of-session updates cover three layers: this

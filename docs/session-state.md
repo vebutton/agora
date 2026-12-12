@@ -109,3 +109,6 @@ loopback only and stops cleanly on SIGTERM. The operator installed the daemon; c
   reliably know their own name.
 - The operator's first interactive session: overlay visible (6 skills, 18 tools); Hermes is eager to act; one
   terminal's colours were unreadable. `temp/` gitignored (operator scratchpad).
+- **Reboot test passed (T-HERMES-04 closed):** the operator rebooted and unlocked FileVault over SSH without a
+  console login. The gateway was back under launchd about 3 minutes after boot; verify, the endpoint check and a
+  chat all passed. The first completion took 22.5 s (cold model load).

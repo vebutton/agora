@@ -37,7 +37,7 @@
 - [x] T-HERMES-01 Research the current Hermes release: install method, file layout (config/memory/state), version to pin, known bad releases, dashboard pieces (resolved 2026-11-30: pin v0.23.5 confirmed by the operator; findings in agents/hermes/notes.md; the research-project cross-check was not done)
 - [x] T-HERMES-02 Operator creates the non-admin `hermes` account and installs the SSH key. Claude verifies SSH over Tailscale (resolved 2026-11-30: key-only `hermes` account, SSH verified)
 - [x] T-HERMES-03 Install Hermes per-user under `hermes`, pinned, and record `agents/hermes/version.lock` (resolved 2026-11-30: v0.23.5 @ a428f534, clean checkout, no service installed)
-- [ ] T-HERMES-04 Generate the LaunchDaemon plist (`UserName=hermes`). Operator installs it. Verify Hermes survives reboot with nobody logged in
+- [x] T-HERMES-04 Generate the LaunchDaemon plist (`UserName=hermes`). Operator installs it. Verify Hermes survives reboot with nobody logged in (resolved 2026-12-11: reboot with no console login; gateway back under launchd, verify + endpoint check + chat pass)
 - [x] T-HERMES-05 Point Hermes at the stable model alias and build the endpoint check (`shared/endpoint-check/`) (resolved 2026-12-11: Hermes on `agora-main` via the overlay; `shared/endpoint-check/check.sh` passes on the host, failure paths tested)
 - [x] T-HERMES-06 Create `agents/hermes/overlay/` and the tooling that applies and verifies it, including token and loop limits (resolved 2026-12-10: overlay + plan/apply/verify applied and passing; self-update blocked by root-owned marker, `hermes update --check` exits 2)
 - [ ] T-HERMES-07 Hermes smoke test: chat, tool call, cron job, Qwen via alias
@@ -60,8 +60,8 @@
 - **T-HERMES-04:** plist `agents/hermes/launchd/com.agora.hermes-gateway.plist` (modelled on upstream's
   LaunchAgent; `--external-supervisor`, KeepAlive SuccessfulExit=false, no osascript wrapper) installed by
   the operator 2026-12-11 in the system domain. Gateway runs as `hermes` under launchd; a chat through it
-  works; verify now checks the installed plist and the launchd parent. **Left:** reboot with nobody logged
-  in and confirm the gateway comes back (then close). Re-check Local Network Privacy for the tailnet in
+  works; verify checks the installed plist and the launchd parent. Reboot test passed 2026-12-11. After any
+  restart nothing runs until FileVault is unlocked (operator's SSH unlock); first reply after boot ~22 s (model load). Re-check Local Network Privacy for the tailnet in
   Track 2. The plist PATH carries the Node version: T-HERMES-08 must update it on upgrades.
 - **T-HERMES-05 (closed):** run the check with `ssh agora-hermes-ts sh -s < shared/endpoint-check/check.sh`
   (settings via `ENDPOINT_*` env vars, e.g. for `coder` later). It checks: reachable, no-key refused, alias
