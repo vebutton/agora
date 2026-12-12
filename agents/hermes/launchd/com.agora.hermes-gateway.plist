@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  agora: Hermes gateway as a system LaunchDaemon (T-HERMES-04, D3/D4).
+  Runs as the non-admin `hermes` account at boot, with nobody logged in.
+  Installed by the operator (admin) at /Library/LaunchDaemons/, root:wheel 644.
+  Modelled on upstream's own LaunchAgent (hermes_cli/gateway_launchd.py, v1.0.0):
+  - KeepAlive SuccessfulExit=false: crashes and restart requests (exit 75) relaunch;
+    a clean stop (exit 0) stays stopped.
+  - ThrottleInterval 30: no rapid respawn storm. ExitTimeOut 60: graceful drain.
+  - gateway run external-supervisor flag: in-chat restarts exit back to launchd.
+  - HERMES_SUPERVISED_CHILD=1: what upstream's service definitions set.
+  Differences from upstream: system domain (not per-user); no osascript wrapper
+  (only needed for LAN connects under Local Network Privacy; loopback is exempt,
+  re-check for the tailnet in Track 2); logs separate from Hermes's own gateway.log.
+  The Node path carries a version: update it when an upgrade changes ~/.hermes/tools.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.agora.hermes-gateway</string>
+
+    <key>UserName</key>
+    <string>hermes</string>
+    <key>GroupName</key>
+    <string>staff</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/hermes/.local/bin/hermes</string>
+        <string>gateway</string>
+        <string>run</string>
+        <string>--external-supervisor</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/hermes</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>HOME</key>
+        <string>/Users/hermes</string>
+        <key>USER</key>
+        <string>hermes</string>
+        <key>LOGNAME</key>
+        <string>hermes</string>
+        <key>LANG</key>
+        <string>en_US.UTF-8</string>
+        <key>HERMES_HOME</key>
+        <string>/Users/hermes/.hermes</string>
+        <key>HERMES_SUPERVISED_CHILD</key>
+        <string>1</string>
+        <key>PATH</key>
+        <string>/Users/hermes/.local/bin:/Users/hermes/.hermes/hermes-agent/.hermes/bin:/Users/hermes/.hermes/tools/node-26.12.1-darwin-arm64/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
+
+    <key>ThrottleInterval</key>
+    <integer>30</integer>
+
+    <key>ExitTimeOut</key>
+    <integer>60</integer>
+
+    <key>SoftResourceLimits</key>
+    <dict>
+        <key>NumberOfFiles</key>
+        <integer>4096</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/Users/hermes/.hermes/logs/launchd-gateway.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/hermes/.hermes/logs/launchd-gateway.err.log</string>
+</dict>
+</plist>

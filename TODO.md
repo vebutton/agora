@@ -37,7 +37,7 @@
 - [x] T-HERMES-01 Research the current Hermes release: install method, file layout (config/memory/state), version to pin, known bad releases, dashboard pieces (resolved 2026-11-30: pin v0.23.5 confirmed by the operator; findings in agents/hermes/notes.md; the research-project cross-check was not done)
 - [x] T-HERMES-02 Operator creates the non-admin `hermes` account and installs the SSH key. Claude verifies SSH over Tailscale (resolved 2026-11-30: key-only `hermes` account, SSH verified)
 - [x] T-HERMES-03 Install Hermes per-user under `hermes`, pinned, and record `agents/hermes/version.lock` (resolved 2026-11-30: v0.23.5 @ a428f534, clean checkout, no service installed)
-- [ ] T-HERMES-04 Generate the LaunchDaemon plist (`UserName=hermes`). Operator installs it. Verify Hermes survives reboot with nobody logged in
+- [x] T-HERMES-04 Generate the LaunchDaemon plist (`UserName=hermes`). Operator installs it. Verify Hermes survives reboot with nobody logged in (resolved 2026-12-11: reboot with no console login; gateway back under launchd, verify + endpoint check + chat pass)
 - [x] T-HERMES-05 Point Hermes at the stable model alias and build the endpoint check (`shared/endpoint-check/`) (resolved 2026-12-11: Hermes on `agora-main` via the overlay; `shared/endpoint-check/check.sh` passes on the host, failure paths tested)
 - [x] T-HERMES-06 Create `agents/hermes/overlay/` and the tooling that applies and verifies it, including token and loop limits (resolved 2026-12-10: overlay + plan/apply/verify applied and passing; self-update blocked by root-owned marker, `hermes update --check` exits 2)
 - [ ] T-HERMES-07 Hermes smoke test: chat, tool call, cron job, Qwen via alias
@@ -57,17 +57,27 @@
 ## 2. Item detail
 
 ### HERMES
-- **T-HERMES-04:** plist install needs admin, so it's an operator step (D4). Watch for
-  keychain and GUI-permission gotchas with a non-logged-in account. Upstream has no macOS
-  LaunchDaemon mode. The plan is our plist running `hermes gateway run`. Check Local Network
-  Privacy (upstream wraps launchd in osascript for it).
+- **T-HERMES-04:** plist `agents/hermes/launchd/com.agora.hermes-gateway.plist` (modelled on upstream's
+  LaunchAgent; `--external-supervisor`, KeepAlive SuccessfulExit=false, no osascript wrapper) installed by
+  the operator 2026-12-11 in the system domain. Gateway runs as `hermes` under launchd; a chat through it
+  works; verify checks the installed plist and the launchd parent. Reboot test passed 2026-12-11. After any
+  restart nothing runs until FileVault is unlocked (operator's SSH unlock); first reply after boot ~22 s (model load). Re-check Local Network Privacy for the tailnet in
+  Track 2. The plist PATH carries the Node version: T-HERMES-08 must update it on upgrades.
 - **T-HERMES-05 (closed):** run the check with `ssh agora-hermes-ts sh -s < shared/endpoint-check/check.sh`
   (settings via `ENDPOINT_*` env vars, e.g. for `coder` later). It checks: reachable, no-key refused, alias
   listed, a completion returns text (512 tokens of room: the model reasons first; at 20 it returns none).
   oMLX allows the model's native 262,144; Hermes compacts at 131,072.
 - **T-HERMES-06 (closed):** how-to lives in `src/agora/hermes_overlay.py` and notes.md. Cosmetic open point:
   keys new to a section land after that section's trailing comments.
-- **T-HERMES-07:** start with `shared/endpoint-check/check.sh`. After it passes, (1) decide which of the 52 bundled plugins to disable (left as shipped
+- **T-HERMES-07:** start with `shared/endpoint-check/check.sh`. First Hermes→Qwen chat passed 2026-12-11
+  (`hermes chat --oneshot -q`; needs the gateway running in 1.0). Reasoning text shows above answers: a display
+  setting to tune in the overlay. Dashboard (`hermes dashboard`, 127.0.0.1:9119) and webapp (gateway,
+  `webapp.enabled`, 127.0.0.1:9120) are off; proposal: enable the webapp on loopback, password in the vault,
+  reach it by SSH tunnel.
+  Operator's first interactive session 2026-12-11: banner shows 6 skills, 18 tools, model `agora-main`; a
+  file round-trip tool call worked. Hermes is eager to act, so trim the enabled toolsets in the overlay
+  (e.g. `image_gen` is on). The default colours were unreadable in one terminal; pin a display skin if
+  that recurs. After it passes, (1) decide which of the 52 bundled plugins to disable (left as shipped
   for now, operator decision 2026-12-10; keep `discord-platform`), then `snapshot-bundled`; (2) delete the
   old home `~hermes/.hermes.v0.23.5-bak`. Run `verify` before and after.
 - **T-HERMES-08:** can't use `hermes update`: the update marker (T-HERMES-06) refuses it. Check out the

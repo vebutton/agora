@@ -91,3 +91,24 @@ stamp (`source: commit-build`), which `hermes` could edit and the installer rewr
   The confirmation used only `--check` (exit 2) and `--plan` ("NOT updatable in place").
 - Open questions answered: why Hermes has no native "non-default config" management (the live file is its
   only truth; migrations rewrite it; no drift check). Idea parked in Unscheduled: overlay-only config.
+
+## 2026-12-11 — Session 2, continued: D21, endpoint check, LaunchDaemon
+
+**Closed:** T-HERMES-05 (PR #4). **Decided:** D21, Python is allowed on the LLM host via a separate uv-managed
+Python per agent account, never the agent's own environment. It replaced a kickoff working assumption ("plain
+shell on the host") that had no recorded reasoning. **Release check:** v1.0.1 and v1.0.2 are out with no
+security fixes, so no action.
+
+**T-HERMES-04 (in progress):** upstream's LaunchAgent template (`hermes_cli/gateway_launchd.py`) was the
+model. We dropped its osascript wrapper, which exists only so LAN connects get past Local Network Privacy in
+a per-user session; we kept `--external-supervisor`, KeepAlive SuccessfulExit=false, throttle 30, ExitTimeOut 60,
+and `HERMES_SUPERVISED_CHILD=1`. A 40 s foreground trial showed the gateway idles with no platforms, listens on
+loopback only and stops cleanly on SIGTERM. The operator installed the daemon; checks pass.
+- Found: in 1.0, `hermes chat` fails with `service_manager_unavailable` unless a gateway runs.
+- First Hermes→Qwen chat passed (17×23=391). The model misnamed itself ("qwen3-coder-plus"): models don't
+  reliably know their own name.
+- The operator's first interactive session: overlay visible (6 skills, 18 tools); Hermes is eager to act; one
+  terminal's colours were unreadable. `temp/` gitignored (operator scratchpad).
+- **Reboot test passed (T-HERMES-04 closed):** the operator rebooted and unlocked FileVault over SSH without a
+  console login. The gateway was back under launchd about 3 minutes after boot; verify, the endpoint check and a
+  chat all passed. The first completion took 22.5 s (cold model load).

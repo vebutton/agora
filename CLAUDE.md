@@ -81,7 +81,7 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
   and kept alive by a LaunchDaemon. It reaches Qwen through the model alias, its
   customisations are captured as an overlay, and Claude can upgrade it and roll it back on
   demand with a smoke test.
-- **Status:** In progress. v1.0.0 pinned, overlay applied, endpoint check passing. LaunchDaemon next.
+- **Status:** In progress. v1.0.0 pinned, overlay applied, endpoint check passing, gateway runs as a LaunchDaemon. Smoke test next.
 - **Depends on:** Nothing. This is the first track.
 
 ### Track 2 — Coding pipeline (PIPE)
@@ -109,16 +109,14 @@ Date: 2026-11-30
 > Forward-looking operating context only. Archaeology lives in `docs/session-state.md`.
 > Task state lives in `TODO.md`.
 
-**Last (2026-12-10):** All work merged (PR #1, PR #2). Hermes **v1.0.0** pinned (T-HERMES-11), overlay
-applied and verified (T-HERMES-06 closed), self-update blocked by a root-owned marker, secrets on
-ansible-vault, oMLX alias `agora-main` live with the key delivered. Hermes is configured but **not running**.
+**Last (2026-12-11):** T-HERMES-04 closed: the gateway runs as a LaunchDaemon and survived a reboot with no
+console login. CLI chats need the gateway, which is now always up. The operator has chatted interactively.
 
 **Next session — pick up here:**
-1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md and `agents/hermes/notes.md`. Check whether the
-   session-close PR (`chore/session-2-close`) is merged. New work goes on a new branch off `main`.
-2. Run `uv run python -m agora.hermes_overlay verify` to confirm the host hasn't drifted.
-3. T-HERMES-05: build `shared/endpoint-check/` (TODO.md item detail). Then T-HERMES-04: write the
-   LaunchDaemon plist and hand the operator the install commands.
+1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md and `agents/hermes/notes.md`. Check that the T-HERMES-04
+   PR is merged. Run `verify` and the endpoint check first.
+2. T-HERMES-07 (smoke test, TODO.md item detail): trim toolsets, decide bundled plugins, hide reasoning text,
+   enable the webapp on loopback, then chat / tool call / cron. Delete `~hermes/.hermes.v0.23.5-bak` after.
 
 **Continuity reminders:**
 - Q-A2, Q-A4 and Q-A6 are resolved (2026-11-30). The rest of Q-A5 … Q-C2 were never answered by the research project.
@@ -127,6 +125,7 @@ ansible-vault, oMLX alias `agora-main` live with the key delivered. Hermes is co
 - Never run `hermes doctor --fix` (drops config fields), and never `hermes update` (the marker refuses it;
   T-HERMES-08 does its own checkout). Always call Hermes by full path.
 - Agent accounts follow `shared/access/macos-service-accounts.md` (incl. `com.apple.access_ssh`).
+- After any reboot, nothing on the LLM host runs until the operator unlocks FileVault (SSH unlock).
 
 **Session continuity:** Next session is a cold start. Re-read CLAUDE.md before doing
 anything. Sessions are never re-entered. End-of-session updates cover three layers: this
