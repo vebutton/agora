@@ -60,8 +60,8 @@
 - **T-HERMES-04:** plist `agents/hermes/launchd/com.agora.hermes-gateway.plist` (modelled on upstream's
   LaunchAgent; `--external-supervisor`, KeepAlive SuccessfulExit=false, no osascript wrapper) installed by
   the operator 2026-12-11 in the system domain. Gateway runs as `hermes` under launchd; a chat through it
-  works; verify checks the installed plist and the launchd parent. Reboot test passed 2026-12-11. After any
-  restart nothing runs until FileVault is unlocked (operator's SSH unlock); first reply after boot ~22 s (model load). Re-check Local Network Privacy for the tailnet in
+  works; verify checks the installed plist and the launchd parent. Reboot test passed 2026-12-11. After a
+  restart the host waits for a FileVault unlock (operator: UPS, KVM, Tailscale; not a major constraint); first reply after boot ~22 s (model load). Re-check Local Network Privacy for the tailnet in
   Track 2. The plist PATH carries the Node version: T-HERMES-08 must update it on upgrades.
 - **T-HERMES-05 (closed):** run the check with `ssh agora-hermes-ts sh -s < shared/endpoint-check/check.sh`
   (settings via `ENDPOINT_*` env vars, e.g. for `coder` later). It checks: reachable, no-key refused, alias
