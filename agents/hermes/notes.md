@@ -216,6 +216,16 @@
   `providers.<id>.request_timeout_seconds`, and the `compression.*` settings. The built-in repetition
   guard only cuts in after ~130k characters, which is too loose for us. **[upstream + opinion]**
 
+## oMLX observations (from the agent side)
+- `agora-main` serves `Qwen3.8-Flash-Next-oQ4e-mtp` since 2026-12-11 (MTP build; was the plain 4-bit).
+  Hermes is unaffected because it only calls the alias.
+- **Logs:** the oMLX server log is `~/.omlx/logs/server.log` in the operator's home, world-readable, so `hermes`
+  can tail it. The LaunchDaemon's `/opt/homebrew/var/log/omlx.log` stays empty. Each request logs
+  `Chat completion: model=<folder>, N tokens in Xs (tok/s)`. MTP logs `MTP path activated … batch=1` and
+  per-request `accept=x/y`.
+- MTP speeds up single requests only (+45% measured by the research project). Under concurrent load, check
+  the log before trusting the number (Q-B7).
+
 ## Still open
 - Cross-check with the research project (Q-A2/A4/A6 + Q-A5 practice).
 - What `hermes update` does after `git pull` (env rebuild step), for a pinned upgrade.
