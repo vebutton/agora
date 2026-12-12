@@ -60,8 +60,8 @@
 - **T-HERMES-04:** plist `agents/hermes/launchd/com.agora.hermes-gateway.plist` (modelled on upstream's
   LaunchAgent; `--external-supervisor`, KeepAlive SuccessfulExit=false, no osascript wrapper) installed by
   the operator 2026-12-11 in the system domain. Gateway runs as `hermes` under launchd; a chat through it
-  works; verify checks the installed plist and the launchd parent. Reboot test passed 2026-12-11. After any
-  restart nothing runs until FileVault is unlocked (operator's SSH unlock); first reply after boot ~22 s (model load). Re-check Local Network Privacy for the tailnet in
+  works; verify checks the installed plist and the launchd parent. Reboot test passed 2026-12-11. After a
+  restart the host waits for a FileVault unlock (operator: UPS, KVM, Tailscale; not a major constraint); first reply after boot ~22 s (model load). Re-check Local Network Privacy for the tailnet in
   Track 2. The plist PATH carries the Node version: T-HERMES-08 must update it on upgrades.
 - **T-HERMES-05 (closed):** run the check with `ssh agora-hermes-ts sh -s < shared/endpoint-check/check.sh`
   (settings via `ENDPOINT_*` env vars, e.g. for `coder` later). It checks: reachable, no-key refused, alias
@@ -99,7 +99,12 @@
   LaunchDaemon mode. The plan is our plist running `hermes gateway run`. Check Local Network
   Privacy (upstream wraps launchd in osascript for it).
 - **T-HERMES-05:** oMLX requires an API key and listens on `127.0.0.1:8000` only (verified 2026-12-10).
-  Model `Qwen3.8-Flash-Next-4bit` (vlm, ~104 GB) behind the alias **`agora-main`**, named for the job so
+  **2026-12-11: the alias now points at `Qwen3.8-Flash-Next-oQ4e-mtp`** (same family, oMLX-native quant with
+  multi-token prediction; Jundot/…-oQ4e-mtp rev b1fed839, ~108 GB), swapped by the operator. The endpoint check
+  passed unchanged, and the server log shows the alias served by the MTP model. Research project measured
+  162 vs 112 tok/s (+45%), warm, single request, ~550-token answers. MTP activates at batch=1 only, so the
+  gain may vanish under concurrent requests (→ Q-B7). Originally:
+  model `Qwen3.8-Flash-Next-4bit` (vlm, ~104 GB) behind the alias **`agora-main`**, named for the job so
   both agents can share it; add `coder-main` on a second model only if Q-B4 says they should differ.
   Operator set the alias and 128k context in oMLX (2026-12-10). Verified from `hermes`: `/v1/models`
   lists `agora-main` (replacing the folder name), and a completion via the alias returns 200. The key is
@@ -144,6 +149,8 @@ Unanswered research questions (from the concept handoff):
 - **Q-B5** Guardrails that worked in practice: caps, loop detection, filesystem and network limits for `coder`. → T-PIPE-03
 - **Q-B6** GitHub credential for Hermes: fine-grained PAT, deploy key or GitHub App. → T-PIPE-04
 - **Q-B7** Can oMLX handle Hermes plus concurrent OpenCode tasks, or should tasks queue one at a time? → T-PIPE-03
+  (2026-12-11: the MTP build only speeds up batch=1, a point for queueing. Measure under real Hermes + `coder`
+  load: tok/s and the `MTP path activated … batch=N` / `accept=x/y` lines in the oMLX server log, which `hermes` can read.)
 - **Q-C1** Gateway now or later, and which one (not LiteLLM, D7). → accepted as "later" until a real need appears
 - **Q-C2** Name of the MLX monitoring tool alongside macmon. → record in CLAUDE.local.md when known
 
@@ -167,6 +174,8 @@ Ideas that came up but aren't committed work. No ID until promoted into a track.
 - A review step (e.g. Claude reviewing PRs) in front of the operator's merge (O7).
 - Second agent: Pi or another (O8). Triggers extracting shared pieces (D18).
 - Model gateway in front of oMLX (several engines, per-agent keys or budgets) (D7, Q-C1).
+- Qwen4 behind `agora-main`: on hold until oMLX 0.8.6 stable (the LLM host runs 0.8.3; Qwen4 needs ≥ 0.8.5).
+  oMLX upgrades are an operator step. Re-run the endpoint check and smoke test after any alias move.
 - Single health view across all agents (D8), once there's more than one agent to view.
 - Try Hermes's bundled `simplify-code` skill (parallel 4-agent cleanup) on a real change. The operator used something similar in an earlier Claude-based coding agent. Also: re-enabling the `claude-code` skill as an alternative coder.
 

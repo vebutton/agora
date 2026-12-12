@@ -113,9 +113,10 @@ Date: 2026-11-30
 console login. CLI chats need the gateway, which is now always up. The operator has chatted interactively.
 
 **Next session — pick up here:**
-1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md and `agents/hermes/notes.md`. Check that the T-HERMES-04
-   PR is merged. Run `verify` and the endpoint check first.
-2. T-HERMES-07 (smoke test, TODO.md item detail): trim toolsets, decide bundled plugins, hide reasoning text,
+1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md and `agents/hermes/notes.md`. Check PR #6
+   (`chore/state-2026-12-11`): merged → branch from `main`; open → work on it (see Session continuity).
+   Run `verify` and the endpoint check first.
+2. T-HERMES-07 (smoke test, held by the operator until this session; TODO.md item detail): trim toolsets, decide bundled plugins, hide reasoning text,
    enable the webapp on loopback, then chat / tool call / cron. Delete `~hermes/.hermes.v0.23.5-bak` after.
 
 **Continuity reminders:**
@@ -125,8 +126,14 @@ console login. CLI chats need the gateway, which is now always up. The operator 
 - Never run `hermes doctor --fix` (drops config fields), and never `hermes update` (the marker refuses it;
   T-HERMES-08 does its own checkout). Always call Hermes by full path.
 - Agent accounts follow `shared/access/macos-service-accounts.md` (incl. `com.apple.access_ssh`).
-- After any reboot, nothing on the LLM host runs until the operator unlocks FileVault (SSH unlock).
+- `agora-main` moved to the MTP build (2026-12-11). Its +45% holds for single requests only. Logs:
+  `agents/hermes/notes.md` → "oMLX observations". Qwen4 waits for oMLX 0.8.6 (TODO.md Unscheduled).
+- After a reboot the LLM host waits for a FileVault unlock. Not a major constraint: the operator is
+  covering it with UPS, KVM and Tailscale (expected in place the week of 2026-12-11).
 
 **Session continuity:** Next session is a cold start. Re-read CLAUDE.md before doing
 anything. Sessions are never re-entered. End-of-session updates cover three layers: this
 brief, `docs/session-state.md` and `TODO.md`.
+**No PR just for session close** (operator, 2026-12-11): commit and push state to the current branch, and
+add to its open PR if one exists. Next session: if that branch is merged, branch from `main`. If not, keep
+working on it so the state ships with the next real PR.
