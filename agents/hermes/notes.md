@@ -207,6 +207,18 @@
 - Recommendation: keep the dashboard on loopback and reach it over an SSH tunnel
   (`ssh -L 9119:127.0.0.1:9119`). Its **Update now** button is a D2 risk. Use `/api/status`
   for the endpoint/health check. Don't serve it on the tailnet in v1. **[opinion]**
+- **v1.0.0 (2026-12-16, T-HERMES-12):** `hermes dashboard` is **deprecated**; the gateway's **Webapp**
+  (Hermes Desktop in a browser, `apps/desktop`, built to `apps/desktop/dist-webapp`) replaces it.
+  Webapp sections: Chats, Agents (live subagents), Connections, Hermes Market, Library, Routines, Cron,
+  Inbox, Settings, Capabilities, Messaging, Webhooks, Profiles. No Logs/Analytics/System pages found; those
+  stay in the dashboard, which we run on demand (`scripts/hermes-dashboard.sh`). **[upstream: source + tested]**
+- Sign-in rules **[upstream: source + tested]**: a loopback bind has no sign-in unless `webapp.public_url`
+  is set. Behind `tailscale serve` (requests arrive from 127.0.0.1) that key is mandatory. The `basic`
+  plugin reads `HERMES_DASHBOARD_BASIC_AUTH_*` env over config; hash format `scrypt$16384$8$1$salt$dk`; a
+  mangled hash makes the provider decline at load (logged). Hermes's `.env` loader doesn't interpolate `$`.
+- The Webapp shows "Update available" from its own git-fetch check (`apps/desktop/src/store/updates.ts`),
+  independent of `updates.check: false`. Its update action goes through `evaluate_update_admission`, which
+  the marker refuses. **[upstream: source]**
 
 ## Telemetry
 - The FAQ says no telemetry. The source has opt-in "shared metrics": on only if
