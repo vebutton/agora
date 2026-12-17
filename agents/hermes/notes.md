@@ -234,6 +234,29 @@
 - MTP speeds up single requests only (+45% measured by the research project). Under concurrent load, check
   the log before trusting the number (Q-B7).
 
+## Scripting to keep context small (`code_execution`) — decision 2026-12-16
+**Decision (operator): keep the `code_execution` toolset enabled.** Do not cut it in a later trim. Reason:
+processing data in a script and returning only the result keeps Hermes's context short, which matters for
+non-coding work too.
+- What it is: `execute_code` = programmatic tool calling (`tools/code_execution_tool.py`). Hermes writes Python
+  that can call `web_search`, `web_extract`, `read_file`, `write_file`, `search_files`, `patch`, `terminal`
+  over RPC; only the script's stdout returns to the model. Per-session persistent kernel. Env is scrubbed of
+  `*_API_KEY`/`*_TOKEN`/`*_SECRET`; its tool calls still pass the approval gate (incl. the remote-write guard).
+  `code_execution.mode: project` (default). **[upstream: source]**
+- **Blocked wherever nobody can approve it** (`approval/gate.py`): `-q` one-shots, cron and unattended turns
+  (`single_query_mode`/`cron_mode`/`unattended_mode: deny`). Runs in an interactive CLI chat (used 2026-12-11)
+  and asks for one approval per script over Discord. So a Plane-triggered turn can't use it. Don't set any of
+  those modes to `approve` (opens all dangerous commands); find a narrower opening if the pipeline needs it.
+  **[tested 2026-12-16 + source]**
+- Without it Hermes scripts through `terminal` (awk/grep/python), which works unattended and is also
+  context-cheap, but can't call Hermes tools from the script. **[tested]**
+- Test 2026-12-16, 1.5 MB / 8,347-line `agent.log` (~400k tokens, 3× the context), level counts + top
+  WARNING loggers. Both runs exact. `execute_code` asked for but blocked (`-q`) → terminal `awk`: 10 tool
+  calls, 10 s, ~51.7k input tokens (50.2k cached), 1.1k output. File tools only (`read_file`/`search_files`):
+  19 calls, 18 s, ~71.4k input (65.8k cached), 2.2k output. Neither read the whole file: Qwen used grep-style
+  search, so the gap is modest here; it grows on tasks with no grep shortcut. An interactive `execute_code`
+  run is still untested. **[tested]**
+
 ## Still open
 - Cross-check with the research project (Q-A2/A4/A6 + Q-A5 practice).
 - What `hermes update` does after `git pull` (env rebuild step), for a pinned upgrade.
