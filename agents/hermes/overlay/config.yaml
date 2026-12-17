@@ -25,6 +25,17 @@ providers:
 agent:
   max_turns: 60                 # v1.0.0 default is unlimited
   run_budget_seconds: 1800      # default off
+  # Applies to every platform (cli, discord, ...). Operator decision 2026-12-16 (T-HERMES-07):
+  # Hermes orchestrates; media, GUI and browser tools have no role and run headless anyway.
+  disabled_toolsets:
+    - browser
+    - computer_use
+    - image_gen
+    - tts
+    - vision
+
+display:
+  show_reasoning: false         # T-HERMES-07: Qwen's thinking text streamed above every answer
 
 delegation:
   max_iterations: 30            # per subagent, operator-confirmed 2026-12-10; v1.0.0 default is unlimited (was 250)

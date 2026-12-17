@@ -45,6 +45,7 @@
 - [ ] T-HERMES-09 Practice upgrade and one rollback end to end, with the overlay reapplied
 - [ ] T-HERMES-10 Release and advisory watcher that alerts only on security fixes or wanted features (D10)
 - [x] T-HERMES-11 Re-pin Hermes to v1.0.0 by clean reinstall, re-baseline the config, recheck the overlay decisions (resolved 2026-12-10: v1.0.0 @ 2e0157dd, `baseline/config.v1.0.0.yaml`, decisions stand with deltas in agents/hermes/notes.md → "v1.0.0 re-pin")
+- [ ] T-HERMES-12 Hermes dashboard always on (second LaunchDaemon, loopback 9119), reached from the operator's Macs via `tailscale serve` (HTTPS, tailnet-only), behind `dashboard.basic_auth` with the hash in the vault
 
 ### PIPE — Track 2: Coding pipeline
 - [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/`
@@ -69,19 +70,28 @@
   oMLX allows the model's native 262,144; Hermes compacts at 131,072.
 - **T-HERMES-06 (closed):** how-to lives in `src/agora/hermes_overlay.py` and notes.md. Cosmetic open point:
   keys new to a section land after that section's trailing comments.
-- **T-HERMES-07:** start with `shared/endpoint-check/check.sh`. First Hermes→Qwen chat passed 2026-12-11
-  (`hermes chat --oneshot -q`; needs the gateway running in 1.0). Reasoning text shows above answers: a display
-  setting to tune in the overlay. Dashboard (`hermes dashboard`, 127.0.0.1:9119) and webapp (gateway,
-  `webapp.enabled`, 127.0.0.1:9120) are off; proposal: enable the webapp on loopback, password in the vault,
-  reach it by SSH tunnel.
-  Operator's first interactive session 2026-12-11: banner shows 6 skills, 18 tools, model `agora-main`; a
-  file round-trip tool call worked. Hermes is eager to act, so trim the enabled toolsets in the overlay
-  (e.g. `image_gen` is on). The default colours were unreadable in one terminal; pin a display skin if
-  that recurs. After it passes, (1) decide which of the 52 bundled plugins to disable (left as shipped
-  for now, operator decision 2026-12-10; keep `discord-platform`), then `snapshot-bundled`; (2) delete the
-  old home `~hermes/.hermes.v0.23.5-bak`. Run `verify` before and after.
+- **T-HERMES-07:** **Smoke test passed 2026-12-16** (verify + endpoint check before and after). Overlay:
+  `agent.disabled_toolsets` [browser, computer_use, image_gen, tts, vision] (operator; code_execution and web
+  kept) and `display.show_reasoning: false`; the running gateway picked both up without a restart (config is
+  read per turn), and `tool_search` finds none of the disabled tools. (1) chat via gateway: 8 s, no reasoning
+  text. (2) tool calls: terminal `sw_vers` + file write + read-back, matched by an independent SSH check.
+  (3) cron: Hermes created a 1-minute job; the gateway ran it unattended twice (`ok`), then removed. Each
+  run was a full LLM turn of ~40-55 s and the next run is timed from completion (input for Q-B7).
+  Browser UI moved to T-HERMES-12 (dashboard, not webapp). Display skin: not pinned; only if the colour
+  issue recurs. **Left before closing:** (1) decide which of the 52 bundled plugins to disable (grouping
+  proposed 2026-12-16: keep discord, one keyless search backend, core; disable other platforms, image,
+  browser and model-provider plugins; first confirm which plugin backs `custom:omlx` and which search
+  backend `web` uses), then `snapshot-bundled`; (2) delete the old home `~hermes/.hermes.v0.23.5-bak`
+  (2.9 GB, needs operator OK). Run `verify` before and after.
 - **T-HERMES-08:** can't use `hermes update`: the update marker (T-HERMES-06) refuses it. Check out the
   new SHA in the checkout and rebuild the env ourselves; find out what `hermes update` runs after the pull.
+- **T-HERMES-12:** decided 2026-12-16. Dashboard over webapp: the operator wants an activity view to learn
+  from (like the oMLX dashboard), and v1.0 dashboard chats run in the gateway, so it may cover chat too
+  (confirm once up). Chat stays on `ssh -t … hermes chat` meanwhile. Webapp (gateway, 9120) deferred: it
+  adds a front-end bundle every upgrade must rebuild. `tailscale serve` chosen over binding the tailnet IP
+  (boot-order bind risk, firewall prompt) and `0.0.0.0` (LAN exposure); it is an operator step: write the
+  exact commands. Set `dashboard.public_url` to the serve URL so the sign-in engages on the loopback bind.
+  Hash via `HERMES_DASHBOARD_BASIC_AUTH_PASSWORD_HASH` (vault → push-env), never in the overlay.
 
 ### PIPE — Track 2: Coding pipeline
 - [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/`
