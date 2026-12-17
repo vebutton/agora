@@ -153,6 +153,19 @@
   2026-12-16 (notes.md → "Unattended remote-write guard"): a Plane-triggered turn can push a feature
   branch and run `gh pr create`. Use those; avoid `gh api` writes. Still to check: whether the bundled
   `github` skill opens PRs via `gh pr create` or the API (or catch it in T-PIPE-05).
+  **Decision 2026-12-16 (operator): allow Python in unattended turns.** Here, set `approvals.unattended_mode`
+  and `approvals.cron_mode` to `approve` (overlay), only after these preconditions hold:
+  (1) branch protection on `main` in every repo the pipeline touches (agora's has it; check each workload
+  repo); (2) the GitHub credential (Q-B6) is fine-grained, limited to the pipeline repos, contents + PRs
+  only; (3) only trusted authors can create the Plane tickets Hermes acts on. Why: Python already runs
+  unattended via `terminal`, and Hermes's guards match shell text, so any Python script (`subprocess`,
+  reading `~/.hermes/.env`) bypasses the push-to-main, Hermes-store and dangerous-command patterns. Blocking
+  `execute_code` costs context and invites workarounds (the operator saw Qwen route around a Python block in
+  OpenCode) without closing that gap. There is no narrower switch: the `execute_code` guard denies before
+  `command_allowlist` is consulted, and a mode set to `approve` also auto-approves every dangerous terminal
+  command in that context. The real controls are outside Hermes: GitHub-enforced branch protection, token
+  scope, non-admin `hermes` with no sudo, `verify` and pre-upgrade backups. Record the preconditions as met
+  in notes.md when flipping. Interactive chats need nothing: `execute_code` runs there now (Discord asks per script).
 
 ## 3. Open questions
 Unanswered research questions (from the concept handoff):
