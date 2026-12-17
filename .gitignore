@@ -47,3 +47,6 @@ reminders/
 
 # Operator scratchpad (never committed)
 temp/
+
+# Host-specific overlay values (tailnet hostname etc.): the repo is public
+agents/*/overlay/config.local.yaml

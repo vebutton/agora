@@ -47,6 +47,15 @@ tool_loop_guardrails:
     max_web_searches: 10        # default 50
     max_subagents: 3            # default 50
 
+# --- Browser UI: the gateway's Webapp (T-HERMES-12) ---------------------------
+# Loopback only; `tailscale serve` publishes it on the tailnet over HTTPS. public_url (the serve
+# address) lives in the gitignored config.local.yaml and is what turns the sign-in on.
+# Sign-in: dashboard.basic_auth via HERMES_DASHBOARD_BASIC_AUTH_* in ~/.hermes/.env (vault, push-env).
+webapp:
+  enabled: true
+  host: "127.0.0.1"
+  port: 9120
+
 # --- Behaviour must not drift outside the repo --------------------------------
 curator:
   enabled: false                # would prune/archive skills on a timer

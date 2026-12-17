@@ -1,0 +1,7 @@
+# Copy to config.local.yaml (gitignored) and fill in. Merged over config.yaml by
+# `agora.hermes_overlay plan|apply|verify`. Only values that must not be committed go here.
+
+webapp:
+  # The HTTPS address `tailscale serve` gives the Webapp (T-HERMES-12). Required: on a loopback
+  # bind the sign-in only engages when public_url is set; without it, anyone on the tailnet gets in.
+  public_url: "https://<host>.<tailnet>.ts.net"

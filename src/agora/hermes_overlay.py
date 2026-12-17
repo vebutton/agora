@@ -31,6 +31,9 @@ from ruamel.yaml import YAML
 REPO = Path(__file__).resolve().parents[2]
 AGENT_DIR = REPO / "agents" / "hermes"
 OVERLAY = AGENT_DIR / "overlay" / "config.yaml"
+# Gitignored, optional: host-specific values that must not be committed (the repo is public),
+# e.g. the tailnet hostname in webapp.public_url. Merged over OVERLAY; see config.local.yaml.example.
+OVERLAY_LOCAL = AGENT_DIR / "overlay" / "config.local.yaml"
 INVENTORY = AGENT_DIR / "overlay" / "inventory.yaml"
 VERSION_LOCK = AGENT_DIR / "version.lock"
 
@@ -66,6 +69,14 @@ def load_plain(path: Path) -> Any:
     return YAML(typ="safe").load(path.read_text())
 
 
+def load_overlay() -> dict:
+    """OVERLAY with OVERLAY_LOCAL (when present) merged over it."""
+    overlay = load_plain(OVERLAY)
+    if OVERLAY_LOCAL.exists():
+        merge(overlay, load_plain(OVERLAY_LOCAL) or {})
+    return overlay
+
+
 def dump(data: Any) -> str:
     buf = io.StringIO()
     round_trip_yaml().dump(data, buf)
@@ -79,6 +90,8 @@ def merge(live: Any, overlay: dict) -> None:
     for key, value in overlay.items():
         if isinstance(value, dict) and isinstance(live.get(key), dict):
             merge(live[key], value)
+        elif isinstance(value, list) and isinstance(live.get(key), list) and list(live[key]) == value:
+            continue  # unchanged: replacing it would drop the comments ruamel attaches to its last item
         else:
             live[key] = copy.deepcopy(value)
 
@@ -195,7 +208,7 @@ def build() -> tuple[str, str, str]:
     """(current text, its sha256, merged text)."""
     current = fetch_config()
     data = round_trip_yaml().load(current)
-    merge(data, load_plain(OVERLAY))
+    merge(data, load_overlay())
     return current, hashlib.sha256(current.encode()).hexdigest(), dump(data)
 
 
@@ -329,9 +342,9 @@ def cmd_verify(_: argparse.Namespace) -> int:
         problems.append("VERSION  checkout has local changes")
 
     live = YAML(typ="safe").load(fetch_config())
-    problems += drift(live, load_plain(OVERLAY))
+    overlay, inv = load_overlay(), load_plain(INVENTORY)
+    problems += drift(live, overlay)
 
-    overlay, inv = load_plain(OVERLAY), load_plain(INVENTORY)
     for name in unlisted(host_skills(), inv["skills"]["keep"], inv["skills"]["essential"],
                          overlay["skills"]["disabled"]):
         problems.append(f"SKILL    {name} is installed but neither kept nor disabled")

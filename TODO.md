@@ -91,6 +91,8 @@
   needs a private topic + read token, or a self-hosted server, before it is configured.
 - **T-HERMES-08:** can't use `hermes update`: the update marker (T-HERMES-06) refuses it. Check out the
   new SHA in the checkout and rebuild the env ourselves; find out what `hermes update` runs after the pull.
+  Also rebuild the Webapp bundle (`hermes webapp --build-only`, ~35 s; `apps/desktop/dist-webapp`) and
+  restart the gateway, or the Webapp serves a stale or missing bundle (T-HERMES-12).
 - **T-HERMES-12:** decided 2026-12-16. Dashboard over webapp: the operator wants an activity view to learn
   from (like the oMLX dashboard), and v1.0 dashboard chats run in the gateway, so it may cover chat too
   (confirm once up). Chat stays on `ssh -t … hermes chat` meanwhile. Webapp (gateway, 9120) deferred: it
