@@ -109,15 +109,17 @@ Date: 2026-11-30
 > Forward-looking operating context only. Archaeology lives in `docs/session-state.md`.
 > Task state lives in `TODO.md`.
 
-**Last (2026-12-11):** T-HERMES-04 closed: the gateway runs as a LaunchDaemon and survived a reboot with no
-console login. CLI chats need the gateway, which is now always up. The operator has chatted interactively.
+**Last (2026-12-16):** T-HERMES-07 (smoke test) and T-HERMES-12 (browser UI) closed. Toolsets and 40 bundled
+plugins trimmed via the overlay. Webapp always on at `https://<studio>:8443` (tailscale serve, password sign-in);
+deprecated dashboard on demand via `scripts/hermes-dashboard.sh`. Decision recorded: allow Python unattended at
+T-PIPE-04, once branch protection, a scoped token and trusted ticket authors are in place.
 
 **Next session — pick up here:**
-1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md and `agents/hermes/notes.md`. Check PR #6
-   (`chore/state-2026-12-11`): merged → branch from `main`; open → work on it (see Session continuity).
-   Run `verify` and the endpoint check first.
-2. T-HERMES-07 (smoke test, held by the operator until this session; TODO.md item detail): trim toolsets, decide bundled plugins, hide reasoning text,
-   enable the webapp on loopback, then chat / tool call / cron. Delete `~hermes/.hermes.v0.23.5-bak` after.
+1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md and `agents/hermes/notes.md`. PR #8 was merged at
+   session close → branch from `main`. Run `verify` and the endpoint check first.
+2. Ask the operator for impressions of the Webapp and dashboard (they planned to explore after this session).
+3. Operator picks next: T-HERMES-08 (upgrade routine; must also rebuild the Webapp bundle + Node path in the
+   plist) or T-PIPE-01 (OpenCode under `coder`). The pipeline doesn't depend on T-HERMES-08.
 
 **Continuity reminders:**
 - Q-A2, Q-A4 and Q-A6 are resolved (2026-11-30). The rest of Q-A5 … Q-C2 were never answered by the research project.
@@ -130,6 +132,10 @@ console login. CLI chats need the gateway, which is now always up. The operator 
   `agents/hermes/notes.md` → "oMLX observations". Qwen4 waits for oMLX 0.8.6 (TODO.md Unscheduled).
 - After a reboot the LLM host waits for a FileVault unlock. Not a major constraint: the operator is
   covering it with UPS, KVM and Tailscale (expected in place the week of 2026-12-11).
+- The repo is **public**: host-specific overlay values go in gitignored `overlay/config.local.yaml`.
+- Never click the Webapp's "Update available" (its own git-fetch check; the marker refuses it anyway).
+- `code_execution` stays enabled (operator decision; notes.md → "Scripting to keep context small").
+- Open small decision: `security-guidance` plugin (off), revisit at T-PIPE-02.
 
 **Session continuity:** Next session is a cold start. Re-read CLAUDE.md before doing
 anything. Sessions are never re-entered. End-of-session updates cover three layers: this
