@@ -93,3 +93,18 @@ def test_plugin_problems():
 def test_plugin_listed_twice_with_different_status():
     _, _, problems = ho.plugin_states([_p("fal", "enabled"), _p("fal", "disabled")])
     assert problems == ["PLUGIN   fal is listed twice with different status"]
+
+
+def test_local_overlay_merges_over_committed(tmp_path, monkeypatch):
+    local = tmp_path / "config.local.yaml"
+    local.write_text('webapp:\n  public_url: "https://host.example.ts.net"\n')
+    monkeypatch.setattr(ho, "OVERLAY_LOCAL", local)
+    merged = ho.load_overlay()
+    assert merged["webapp"]["public_url"] == "https://host.example.ts.net"
+    assert merged["webapp"]["enabled"] is True  # committed keys survive the local merge
+    assert merged["model"] == ho.load_plain(ho.OVERLAY)["model"]
+
+
+def test_local_overlay_optional(tmp_path, monkeypatch):
+    monkeypatch.setattr(ho, "OVERLAY_LOCAL", tmp_path / "absent.yaml")
+    assert ho.load_overlay() == ho.load_plain(ho.OVERLAY)

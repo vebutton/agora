@@ -112,3 +112,43 @@ loopback only and stops cleanly on SIGTERM. The operator installed the daemon; c
 - **Reboot test passed (T-HERMES-04 closed):** the operator rebooted and unlocked FileVault over SSH without a
   console login. The gateway was back under launchd about 3 minutes after boot; verify, the endpoint check and a
   chat all passed. The first completion took 22.5 s (cold model load).
+
+## 2026-12-16 — Session 3: push guard, smoke test, plugin trim, Webapp
+
+**Closed:** T-HERMES-07 (PR #7), T-HERMES-12 (PR #8). New and closed in-session: T-HERMES-12.
+
+**Push guard (T-PIPE-04 input):** earlier notes overstated it. Read in the v1.0.0 source
+(`approval/detection/remote_vcs.py`): turns Hermes starts itself refuse pushes to `main`/`master`,
+`--all/--mirror`, `gh pr merge`, `gh api` writes and releases. Feature-branch pushes and `gh pr create`
+are allowed. Notes and TODO corrected.
+
+**T-HERMES-07:** overlay `agent.disabled_toolsets` [browser, computer_use, image_gen, tts, vision]
+(operator picks; code_execution and web kept) and `display.show_reasoning: false`. Config is read per turn,
+so no gateway restart was needed. Chat, tool calls (independently checked over SSH) and a Hermes-created
+cron job (ran twice unattended, then removed) all passed. Old v0.23.5 home deleted (2.9 GB, operator OK).
+Plugin trim: 40 disabled. Finding: model providers aren't toggleable plugins, and `openai`/`xai`/etc. in
+the list are image backends, so oMLX was never at risk. `ddgs` isn't installed, so search uses the keyless
+public ring (exa, parallel, firecrawl, keenable); the operator accepted it. Email was ruled out (needs a
+mailbox; rarely checked). ntfy was kept but inert (it is two-way, so it needs a private topic or self-hosting).
+security-guidance was left off (it only scans Hermes's own writes, not OpenCode's).
+
+**Python decisions:** code_execution kept (operator: context savings, and Qwen works around Python blocks).
+`execute_code` is blocked in `-q`, cron and unattended turns, and no allowlist exists for it. Test on a 1.5 MB log:
+the terminal-awk path used ~52k input / 10 calls vs file tools ~71k / 19 calls, both exact. Decision recorded under
+T-PIPE-04: set `unattended_mode` and `cron_mode` to `approve` once the outside-Hermes controls exist. Reason: the
+guards match shell text, and any Python bypasses them already.
+
+**T-HERMES-12:** the plan was a dashboard daemon, but `hermes dashboard` is deprecated in v1.0.0 (the Webapp
+replaces it), so the operator chose Webapp always on + dashboard on demand.
+- Found: tailscale serve already had 443 → oMLX, so the Webapp uses 8443. A loopback bind has no sign-in
+  unless `webapp.public_url` is set. tcp:8443 was blocked by the tailnet ACL (Studio-local curl worked;
+  the operator fixed the ACL).
+- Built: gitignored `overlay/config.local.yaml` support (the repo is public), `scripts/webapp-auth-values.py`
+  (operator generates the hash in their own terminal; values → vault → push-env), and
+  `scripts/hermes-dashboard.sh` (SSH tunnel; stops on Ctrl-C).
+- Fixed: `apply` replaced unchanged lists and dropped trailing comments. The existing idempotency test had
+  been failing on `main` since PR #7.
+- Username `op-athens`. Webapp "Update available" is its own git-fetch check, unaffected by `updates.check`.
+
+**Ruled out / changed:** a dashboard LaunchDaemon (deprecated upstream); binding the Webapp to the tailnet IP
+(boot-order and firewall risk); `0.0.0.0` (LAN exposure); a narrow `execute_code` allowlist (doesn't exist).

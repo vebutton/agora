@@ -45,7 +45,7 @@
 - [ ] T-HERMES-09 Practice upgrade and one rollback end to end, with the overlay reapplied
 - [ ] T-HERMES-10 Release and advisory watcher that alerts only on security fixes or wanted features (D10)
 - [x] T-HERMES-11 Re-pin Hermes to v1.0.0 by clean reinstall, re-baseline the config, recheck the overlay decisions (resolved 2026-12-10: v1.0.0 @ 2e0157dd, `baseline/config.v1.0.0.yaml`, decisions stand with deltas in agents/hermes/notes.md → "v1.0.0 re-pin")
-- [ ] T-HERMES-12 Hermes dashboard always on (second LaunchDaemon, loopback 9119), reached from the operator's Macs via `tailscale serve` (HTTPS, tailnet-only), behind `dashboard.basic_auth` with the hash in the vault
+- [x] T-HERMES-12 Browser UI for Hermes from the operator's Macs over Tailscale (resolved 2026-12-16: gateway Webapp always on via `tailscale serve` :8443 with password sign-in; deprecated dashboard on demand via `scripts/hermes-dashboard.sh`)
 
 ### PIPE — Track 2: Coding pipeline
 - [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/`
@@ -91,13 +91,19 @@
   needs a private topic + read token, or a self-hosted server, before it is configured.
 - **T-HERMES-08:** can't use `hermes update`: the update marker (T-HERMES-06) refuses it. Check out the
   new SHA in the checkout and rebuild the env ourselves; find out what `hermes update` runs after the pull.
-- **T-HERMES-12:** decided 2026-12-16. Dashboard over webapp: the operator wants an activity view to learn
-  from (like the oMLX dashboard), and v1.0 dashboard chats run in the gateway, so it may cover chat too
-  (confirm once up). Chat stays on `ssh -t … hermes chat` meanwhile. Webapp (gateway, 9120) deferred: it
-  adds a front-end bundle every upgrade must rebuild. `tailscale serve` chosen over binding the tailnet IP
-  (boot-order bind risk, firewall prompt) and `0.0.0.0` (LAN exposure); it is an operator step: write the
-  exact commands. Set `dashboard.public_url` to the serve URL so the sign-in engages on the loopback bind.
-  Hash via `HERMES_DASHBOARD_BASIC_AUTH_PASSWORD_HASH` (vault → push-env), never in the overlay.
+  Also rebuild the Webapp bundle (`hermes webapp --build-only`, ~35 s; `apps/desktop/dist-webapp`) and
+  restart the gateway, or the Webapp serves a stale or missing bundle (T-HERMES-12).
+- **T-HERMES-12 (closed 2026-12-16):** `hermes dashboard` turned out deprecated in v1.0.0 (replaced by the
+  gateway Webapp), so: **Webapp always on** (part of the gateway, no extra daemon): overlay `webapp.enabled`,
+  loopback 127.0.0.1:9120; `webapp.public_url` (the tailnet URL, in the gitignored `overlay/config.local.yaml`,
+  repo is public) is what turns the sign-in on for a loopback bind behind a proxy. Operator ran
+  `sudo tailscale serve --bg --https=8443 http://127.0.0.1:9120` (443 already serves oMLX) and opened tcp:8443
+  to the Studio in the tailnet ACL. Sign-in: `dashboard.basic_auth` via `HERMES_DASHBOARD_BASIC_AUTH_{USERNAME,
+  PASSWORD_HASH,SECRET}` (vault → push-env; made by `scripts/webapp-auth-values.py`). Tested: unauthenticated
+  `/` → 302 `/login`, `/api/*` → 401 (tailnet and loopback); operator signed in from a Mac. **Dashboard on
+  demand:** `scripts/hermes-dashboard.sh` (SSH `-L` to loopback 9119, stops on Ctrl-C; up in ~10 s). The
+  Webapp's "Update available" banner is its own git-fetch check, separate from `updates.check`; the update
+  button is refused by the marker, never use it. Bundle rebuild on upgrade → T-HERMES-08.
 
 ### PIPE — Track 2: Coding pipeline
 - [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/`
