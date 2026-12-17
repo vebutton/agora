@@ -40,11 +40,12 @@
 - [x] T-HERMES-04 Generate the LaunchDaemon plist (`UserName=hermes`). Operator installs it. Verify Hermes survives reboot with nobody logged in (resolved 2026-12-11: reboot with no console login; gateway back under launchd, verify + endpoint check + chat pass)
 - [x] T-HERMES-05 Point Hermes at the stable model alias and build the endpoint check (`shared/endpoint-check/`) (resolved 2026-12-11: Hermes on `agora-main` via the overlay; `shared/endpoint-check/check.sh` passes on the host, failure paths tested)
 - [x] T-HERMES-06 Create `agents/hermes/overlay/` and the tooling that applies and verifies it, including token and loop limits (resolved 2026-12-10: overlay + plan/apply/verify applied and passing; self-update blocked by root-owned marker, `hermes update --check` exits 2)
-- [ ] T-HERMES-07 Hermes smoke test: chat, tool call, cron job, Qwen via alias
+- [x] T-HERMES-07 Hermes smoke test: chat, tool call, cron job, Qwen via alias (resolved 2026-12-16: all pass; toolsets and 40 bundled plugins trimmed via the overlay; v0.23.5 backup home deleted)
 - [ ] T-HERMES-08 Upgrade routine (D13) with backup and automatic rollback, implemented for Hermes
 - [ ] T-HERMES-09 Practice upgrade and one rollback end to end, with the overlay reapplied
 - [ ] T-HERMES-10 Release and advisory watcher that alerts only on security fixes or wanted features (D10)
 - [x] T-HERMES-11 Re-pin Hermes to v1.0.0 by clean reinstall, re-baseline the config, recheck the overlay decisions (resolved 2026-12-10: v1.0.0 @ 2e0157dd, `baseline/config.v1.0.0.yaml`, decisions stand with deltas in agents/hermes/notes.md → "v1.0.0 re-pin")
+- [ ] T-HERMES-12 Hermes dashboard always on (second LaunchDaemon, loopback 9119), reached from the operator's Macs via `tailscale serve` (HTTPS, tailnet-only), behind `dashboard.basic_auth` with the hash in the vault
 
 ### PIPE — Track 2: Coding pipeline
 - [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/`
@@ -69,19 +70,34 @@
   oMLX allows the model's native 262,144; Hermes compacts at 131,072.
 - **T-HERMES-06 (closed):** how-to lives in `src/agora/hermes_overlay.py` and notes.md. Cosmetic open point:
   keys new to a section land after that section's trailing comments.
-- **T-HERMES-07:** start with `shared/endpoint-check/check.sh`. First Hermes→Qwen chat passed 2026-12-11
-  (`hermes chat --oneshot -q`; needs the gateway running in 1.0). Reasoning text shows above answers: a display
-  setting to tune in the overlay. Dashboard (`hermes dashboard`, 127.0.0.1:9119) and webapp (gateway,
-  `webapp.enabled`, 127.0.0.1:9120) are off; proposal: enable the webapp on loopback, password in the vault,
-  reach it by SSH tunnel.
-  Operator's first interactive session 2026-12-11: banner shows 6 skills, 18 tools, model `agora-main`; a
-  file round-trip tool call worked. Hermes is eager to act, so trim the enabled toolsets in the overlay
-  (e.g. `image_gen` is on). The default colours were unreadable in one terminal; pin a display skin if
-  that recurs. After it passes, (1) decide which of the 52 bundled plugins to disable (left as shipped
-  for now, operator decision 2026-12-10; keep `discord-platform`), then `snapshot-bundled`; (2) delete the
-  old home `~hermes/.hermes.v0.23.5-bak`. Run `verify` before and after.
+- **T-HERMES-07:** **Smoke test passed 2026-12-16** (verify + endpoint check before and after). Overlay:
+  `agent.disabled_toolsets` [browser, computer_use, image_gen, tts, vision] (operator; code_execution and web
+  kept) and `display.show_reasoning: false`; the running gateway picked both up without a restart (config is
+  read per turn), and `tool_search` finds none of the disabled tools. (1) chat via gateway: 8 s, no reasoning
+  text. (2) tool calls: terminal `sw_vers` + file write + read-back, matched by an independent SSH check.
+  (3) cron: Hermes created a 1-minute job; the gateway ran it unattended twice (`ok`), then removed. Each
+  run was a full LLM turn of ~40-55 s and the next run is timed from completion (input for Q-B7).
+  Browser UI moved to T-HERMES-12 (dashboard, not webapp). Display skin: not pinned; only if the colour
+  issue recurs. **Closed 2026-12-16:** old home `~hermes/.hermes.v0.23.5-bak` (2.9 GB) deleted (operator OK).
+  Bundled plugins: 40 disabled in the overlay (list and reasons in `overlay/config.yaml`), `snapshot-bundled`
+  re-recorded, verify passes, regression chat (terminal + web search) passes. Findings: model providers
+  (incl. `custom` → oMLX) are not toggleable plugins; `openai`/`xai`/`openrouter`/`deepinfra` in the list are
+  image backends. `ddgs` isn't installed, so `web` uses the keyless ring (exa, parallel, firecrawl, keenable:
+  anonymous public tiers, queries leave the tailnet; operator accepted 2026-12-16). Plugin changes reach the
+  running gateway's platform adapters only at its next restart (all disabled ones are unconfigured anyway).
+  **Open, small:** `security-guidance` left off pending the operator's call. It only scans Hermes's own
+  `write_file`/`patch`, not OpenCode's edits, so its value depends on T-PIPE-02's design.
+  `ntfy-platform` kept but inert: it is two-way (topic messages become Hermes turns), so on public ntfy.sh it
+  needs a private topic + read token, or a self-hosted server, before it is configured.
 - **T-HERMES-08:** can't use `hermes update`: the update marker (T-HERMES-06) refuses it. Check out the
   new SHA in the checkout and rebuild the env ourselves; find out what `hermes update` runs after the pull.
+- **T-HERMES-12:** decided 2026-12-16. Dashboard over webapp: the operator wants an activity view to learn
+  from (like the oMLX dashboard), and v1.0 dashboard chats run in the gateway, so it may cover chat too
+  (confirm once up). Chat stays on `ssh -t … hermes chat` meanwhile. Webapp (gateway, 9120) deferred: it
+  adds a front-end bundle every upgrade must rebuild. `tailscale serve` chosen over binding the tailnet IP
+  (boot-order bind risk, firewall prompt) and `0.0.0.0` (LAN exposure); it is an operator step: write the
+  exact commands. Set `dashboard.public_url` to the serve URL so the sign-in engages on the loopback bind.
+  Hash via `HERMES_DASHBOARD_BASIC_AUTH_PASSWORD_HASH` (vault → push-env), never in the overlay.
 
 ### PIPE — Track 2: Coding pipeline
 - [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/`
@@ -133,9 +149,23 @@
 
 ### PIPE
 - **T-PIPE-02:** resolves O1. Also settle how Hermes reads the coder's branch to re-run tests (D20).
-- **T-PIPE-04:** depends on Q-B6 (GitHub credential type). From Hermes v1.0.0, turns Hermes starts
-  itself (cron, webhook, Kanban) refuse GitHub API writes, merges and pushes to `main`/`master`
-  (upstream #163453). Check whether a Plane-triggered turn can still push a branch and open a PR.
+- **T-PIPE-04:** depends on Q-B6 (GitHub credential type). Push guard checked in the v1.0.0 source
+  2026-12-16 (notes.md → "Unattended remote-write guard"): a Plane-triggered turn can push a feature
+  branch and run `gh pr create`. Use those; avoid `gh api` writes. Still to check: whether the bundled
+  `github` skill opens PRs via `gh pr create` or the API (or catch it in T-PIPE-05).
+  **Decision 2026-12-16 (operator): allow Python in unattended turns.** Here, set `approvals.unattended_mode`
+  and `approvals.cron_mode` to `approve` (overlay), only after these preconditions hold:
+  (1) branch protection on `main` in every repo the pipeline touches (agora's has it; check each workload
+  repo); (2) the GitHub credential (Q-B6) is fine-grained, limited to the pipeline repos, contents + PRs
+  only; (3) only trusted authors can create the Plane tickets Hermes acts on. Why: Python already runs
+  unattended via `terminal`, and Hermes's guards match shell text, so any Python script (`subprocess`,
+  reading `~/.hermes/.env`) bypasses the push-to-main, Hermes-store and dangerous-command patterns. Blocking
+  `execute_code` costs context and invites workarounds (the operator saw Qwen route around a Python block in
+  OpenCode) without closing that gap. There is no narrower switch: the `execute_code` guard denies before
+  `command_allowlist` is consulted, and a mode set to `approve` also auto-approves every dangerous terminal
+  command in that context. The real controls are outside Hermes: GitHub-enforced branch protection, token
+  scope, non-admin `hermes` with no sudo, `verify` and pre-upgrade backups. Record the preconditions as met
+  in notes.md when flipping. Interactive chats need nothing: `execute_code` runs there now (Discord asks per script).
 
 ## 3. Open questions
 Unanswered research questions (from the concept handoff):
@@ -182,6 +212,9 @@ Ideas that came up but aren't committed work. No ID until promoted into a track.
 - Overlay-only config: start Hermes from a config holding only the overlay instead of the seeded
   ~2,500 lines, letting code defaults fill the rest. Test whether the config migration re-seeds it. Try
   during the practice upgrade (T-HERMES-09).
+- Self-hosted SearXNG (VPS) as Hermes's search backend, so queries stay private (today: keyless public ring).
+- ntfy as a 2nd alert channel (plugin kept, inert). Self-host ntfy or use a private topic + token first: inbound
+  topic messages become Hermes turns. Email was ruled out (needs a mailbox + IMAP/SMTP password; rarely checked).
 - Hermes phone app (`hermes-mobile-app-connector`, disabled) as an alert channel beside Discord.
   It sends through an external push relay.
 
