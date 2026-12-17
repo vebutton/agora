@@ -15,55 +15,55 @@ plugins:
   # Left as shipped for now (operator decision 2026-12-10); revisit after the smoke
   # test (T-HERMES-07). Written by `snapshot-bundled`; verify fails on any change.
   bundled:
-    a2a-platform: enabled
+    a2a-platform: disabled
     basic: enabled
-    bluebubbles-platform: enabled
-    browser-browser-use: enabled
-    browser-browserbase: enabled
-    browser-firecrawl: enabled
-    buzz-platform: enabled
+    bluebubbles-platform: disabled
+    browser-browser-use: disabled
+    browser-browserbase: disabled
+    browser-firecrawl: disabled
+    buzz-platform: disabled
     chronos: not enabled
-    deepinfra: enabled
+    deepinfra: disabled
     default: enabled
     discord-platform: enabled
     disk-cleanup: not enabled
-    drain: enabled
-    email-platform: enabled
-    fal: enabled
-    google_chat-platform: enabled
-    irc-platform: enabled
-    krea: enabled
-    line-platform: enabled
-    matrix-platform: enabled
-    mattermost-platform: enabled
-    meta-ai-image-gen: enabled
-    nous: enabled
+    drain: disabled
+    email-platform: disabled
+    fal: disabled
+    google_chat-platform: disabled
+    irc-platform: disabled
+    krea: disabled
+    line-platform: disabled
+    matrix-platform: disabled
+    mattermost-platform: disabled
+    meta-ai-image-gen: disabled
+    nous: disabled
     ntfy-platform: enabled
-    openai: enabled
-    openai-codex: enabled
-    openrouter: enabled
-    photon-platform: enabled
-    raft-platform: enabled
+    openai: disabled
+    openai-codex: disabled
+    openrouter: disabled
+    photon-platform: disabled
+    raft-platform: disabled
     security-guidance: not enabled
-    self-hosted: enabled
+    self-hosted: disabled
     session-token: enabled
-    signal-platform: enabled
-    simplex-platform: enabled
-    slack-platform: enabled
-    sms-platform: enabled
-    teams-platform: enabled
-    telegram-platform: enabled
-    web-brave-free: enabled
-    web-ddgs: enabled
+    signal-platform: disabled
+    simplex-platform: disabled
+    slack-platform: disabled
+    sms-platform: disabled
+    teams-platform: disabled
+    telegram-platform: disabled
+    web-brave-free: disabled
+    web-ddgs: disabled
     web-exa: enabled
     web-firecrawl: enabled
     web-keenable: enabled
-    web-openai-native: enabled
+    web-openai-native: disabled
     web-parallel: enabled
-    web-perplexity: enabled
-    web-searxng: enabled
-    web-tavily: enabled
-    web-xai: enabled
-    whatsapp-platform: enabled
-    whatsapp_cloud-platform: enabled
-    xai: enabled
+    web-perplexity: disabled
+    web-searxng: disabled
+    web-tavily: disabled
+    web-xai: disabled
+    whatsapp-platform: disabled
+    whatsapp_cloud-platform: disabled
+    xai: disabled

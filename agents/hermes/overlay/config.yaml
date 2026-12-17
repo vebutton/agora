@@ -102,11 +102,61 @@ memory:
 
 plugins:
   enabled: []
-  disabled:                     # installer defaults; disabled, not uninstalled (a reinstall brings them back)
+  disabled:                     # disabled, not uninstalled (a reinstall brings them back)
+    # installer defaults
     - google
     - hermes-mobile-app-connector
     - qqbot
     - weixin
+    # T-HERMES-07 bundled-plugin trim, operator 2026-12-16. Kept: discord-platform; ntfy-platform
+    # (inert until NTFY_TOPIC is set; candidate 2nd alert channel); dashboard auth basic +
+    # session-token (T-HERMES-12); delegation default; keyless web walk (exa, parallel,
+    # firecrawl, keenable). Model providers (incl. custom → oMLX) are not toggleable plugins.
+    # Chat platforms
+    - a2a-platform
+    - bluebubbles-platform
+    - buzz-platform
+    - email-platform
+    - google_chat-platform
+    - irc-platform
+    - line-platform
+    - matrix-platform
+    - mattermost-platform
+    - photon-platform
+    - raft-platform
+    - signal-platform
+    - simplex-platform
+    - slack-platform
+    - sms-platform
+    - teams-platform
+    - telegram-platform
+    - whatsapp-platform
+    - whatsapp_cloud-platform
+    # Image/video generation backends (the names openai, xai, ... are these, not model providers)
+    - deepinfra
+    - fal
+    - krea
+    - meta-ai-image-gen
+    - openai
+    - openai-codex
+    - openrouter
+    - xai
+    # Browser backends (browser toolset is off)
+    - browser-browser-use
+    - browser-browserbase
+    - browser-firecrawl
+    # Dashboard auth we don't use: Nous Portal OAuth, generic OIDC, Nous fleet drain
+    - nous
+    - self-hosted
+    - drain
+    # Web backends needing a key or package we don't have
+    - web-brave-free
+    - web-ddgs
+    - web-openai-native
+    - web-perplexity
+    - web-searxng
+    - web-tavily
+    - web-xai
   auto_apply: false
   auto_update_check_hours: 0    # no outbound plugin update checks
 

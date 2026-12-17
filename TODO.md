@@ -40,7 +40,7 @@
 - [x] T-HERMES-04 Generate the LaunchDaemon plist (`UserName=hermes`). Operator installs it. Verify Hermes survives reboot with nobody logged in (resolved 2026-12-11: reboot with no console login; gateway back under launchd, verify + endpoint check + chat pass)
 - [x] T-HERMES-05 Point Hermes at the stable model alias and build the endpoint check (`shared/endpoint-check/`) (resolved 2026-12-11: Hermes on `agora-main` via the overlay; `shared/endpoint-check/check.sh` passes on the host, failure paths tested)
 - [x] T-HERMES-06 Create `agents/hermes/overlay/` and the tooling that applies and verifies it, including token and loop limits (resolved 2026-12-10: overlay + plan/apply/verify applied and passing; self-update blocked by root-owned marker, `hermes update --check` exits 2)
-- [ ] T-HERMES-07 Hermes smoke test: chat, tool call, cron job, Qwen via alias
+- [x] T-HERMES-07 Hermes smoke test: chat, tool call, cron job, Qwen via alias (resolved 2026-12-16: all pass; toolsets and 40 bundled plugins trimmed via the overlay; v0.23.5 backup home deleted)
 - [ ] T-HERMES-08 Upgrade routine (D13) with backup and automatic rollback, implemented for Hermes
 - [ ] T-HERMES-09 Practice upgrade and one rollback end to end, with the overlay reapplied
 - [ ] T-HERMES-10 Release and advisory watcher that alerts only on security fixes or wanted features (D10)
@@ -78,11 +78,17 @@
   (3) cron: Hermes created a 1-minute job; the gateway ran it unattended twice (`ok`), then removed. Each
   run was a full LLM turn of ~40-55 s and the next run is timed from completion (input for Q-B7).
   Browser UI moved to T-HERMES-12 (dashboard, not webapp). Display skin: not pinned; only if the colour
-  issue recurs. **Left before closing:** (1) decide which of the 52 bundled plugins to disable (grouping
-  proposed 2026-12-16: keep discord, one keyless search backend, core; disable other platforms, image,
-  browser and model-provider plugins; first confirm which plugin backs `custom:omlx` and which search
-  backend `web` uses), then `snapshot-bundled`; (2) delete the old home `~hermes/.hermes.v0.23.5-bak`
-  (2.9 GB, needs operator OK). Run `verify` before and after.
+  issue recurs. **Closed 2026-12-16:** old home `~hermes/.hermes.v0.23.5-bak` (2.9 GB) deleted (operator OK).
+  Bundled plugins: 40 disabled in the overlay (list and reasons in `overlay/config.yaml`), `snapshot-bundled`
+  re-recorded, verify passes, regression chat (terminal + web search) passes. Findings: model providers
+  (incl. `custom` → oMLX) are not toggleable plugins; `openai`/`xai`/`openrouter`/`deepinfra` in the list are
+  image backends. `ddgs` isn't installed, so `web` uses the keyless ring (exa, parallel, firecrawl, keenable:
+  anonymous public tiers, queries leave the tailnet; operator accepted 2026-12-16). Plugin changes reach the
+  running gateway's platform adapters only at its next restart (all disabled ones are unconfigured anyway).
+  **Open, small:** `security-guidance` left off pending the operator's call. It only scans Hermes's own
+  `write_file`/`patch`, not OpenCode's edits, so its value depends on T-PIPE-02's design.
+  `ntfy-platform` kept but inert: it is two-way (topic messages become Hermes turns), so on public ntfy.sh it
+  needs a private topic + read token, or a self-hosted server, before it is configured.
 - **T-HERMES-08:** can't use `hermes update`: the update marker (T-HERMES-06) refuses it. Check out the
   new SHA in the checkout and rebuild the env ourselves; find out what `hermes update` runs after the pull.
 - **T-HERMES-12:** decided 2026-12-16. Dashboard over webapp: the operator wants an activity view to learn
@@ -193,6 +199,9 @@ Ideas that came up but aren't committed work. No ID until promoted into a track.
 - Overlay-only config: start Hermes from a config holding only the overlay instead of the seeded
   ~2,500 lines, letting code defaults fill the rest. Test whether the config migration re-seeds it. Try
   during the practice upgrade (T-HERMES-09).
+- Self-hosted SearXNG (VPS) as Hermes's search backend, so queries stay private (today: keyless public ring).
+- ntfy as a 2nd alert channel (plugin kept, inert). Self-host ntfy or use a private topic + token first: inbound
+  topic messages become Hermes turns. Email was ruled out (needs a mailbox + IMAP/SMTP password; rarely checked).
 - Hermes phone app (`hermes-mobile-app-connector`, disabled) as an alert channel beside Discord.
   It sends through an external push relay.
 
