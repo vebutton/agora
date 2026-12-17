@@ -133,9 +133,10 @@
 
 ### PIPE
 - **T-PIPE-02:** resolves O1. Also settle how Hermes reads the coder's branch to re-run tests (D20).
-- **T-PIPE-04:** depends on Q-B6 (GitHub credential type). From Hermes v1.0.0, turns Hermes starts
-  itself (cron, webhook, Kanban) refuse GitHub API writes, merges and pushes to `main`/`master`
-  (upstream #163453). Check whether a Plane-triggered turn can still push a branch and open a PR.
+- **T-PIPE-04:** depends on Q-B6 (GitHub credential type). Push guard checked in the v1.0.0 source
+  2026-12-16 (notes.md → "Unattended remote-write guard"): a Plane-triggered turn can push a feature
+  branch and run `gh pr create`. Use those; avoid `gh api` writes. Still to check: whether the bundled
+  `github` skill opens PRs via `gh pr create` or the API (or catch it in T-PIPE-05).
 
 ## 3. Open questions
 Unanswered research questions (from the concept handoff):

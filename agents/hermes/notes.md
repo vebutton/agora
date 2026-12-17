@@ -35,7 +35,15 @@
   - `telemetry.shared_metrics` still defaults off; `updates.check` still true; memory and nudge keys unchanged.
   - Dashboard and `hermes serve` chats now run in the gateway unless `dashboard.sessions: legacy`.
     Recheck the Q-A6 tunnel plan at T-HERMES-04. `webapp` is off, `127.0.0.1:9120`.
-  - Unattended turns (cron, webhook, Kanban) refuse GitHub API writes and pushes to `main`. See T-PIPE-04.
+  - **Unattended remote-write guard** (upstream #60056; `approval/detection/remote_vcs.py`, read
+    2026-12-16). Applies only to turns Hermes starts itself (cron, webhook/api_server, Kanban, process or
+    delegation wakes, a `-q` one of those ran) with `approvals.<ctx>_mode: deny` (the default). Refused:
+    push to `main`/`master`, `git push --all/--mirror/--branches`, `gh pr merge`, `gh api` writes
+    (POST/PUT/PATCH/DELETE, GraphQL mutation), `gh release create/delete/edit`. **Allowed: feature-branch
+    pushes and `gh pr create`** (upstream: "Kanban workers and cron jobs push their branches as normal
+    work"). Attended turns are unaffected. To allow one refused command, add its description string to
+    `command_allowlist`; never set `unattended_mode: approve` (approves every dangerous command).
+    **[upstream: source]** See T-PIPE-04.
 - **Blocking self-update (D2), 2026-12-10.** Every update path (`hermes update`, the dashboard's
   Update now, `/update` in chat, which runs the CLI) goes through `evaluate_update_admission`
   (`hermes_cli/update_contract.py`). Its first layer is a root-owned marker,
