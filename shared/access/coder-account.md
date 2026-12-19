@@ -16,4 +16,4 @@ hidden, no sudo. Operator ran the admin steps; Claude ran no sudo.
   for attaching a debugger, not for builds or `swift test`.
 - Removal: `sudo sysadminctl -deleteUser coder` (operator), then remove the alias and key.
 
-Next (still T-PIPE-01): install OpenCode native and pinned under this account, with `agents/opencode/`.
+Next (still T-PIPE-01): OpenCode v2.6.4 is installed (see `agents/opencode/`); the overlay and smoke test remain.
