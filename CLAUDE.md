@@ -116,8 +116,10 @@ oMLX the only provider via user + root-owned system policies, thinking on, globa
 `agents/opencode/verify.sh` 17/17. Research answers Q-A5 … Q-C2 finally arrived: `docs/research-answers.md`.
 
 **Next session — pick up here:**
-1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md, `agents/opencode/notes.md`. PR #9 merged → branch
-   from `main`. Run Hermes `verify`, the endpoint check and `agents/opencode/verify.sh` first.
+1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md, `agents/opencode/notes.md`. Work continues on
+   `chore/state-2026-12-18` (state-only, no PR) unless it's been merged. Run Hermes `verify`, the endpoint check and
+   `agents/opencode/verify.sh` first, then the **overdue** weekly release check (last 2026-12-11), and ask whether
+   UPS/KVM are in place (TODO O9).
 2. Operator picks next: T-PIPE-02 (how Hermes starts OpenCode: `opencode serve` LaunchDaemon vs SSH to
    `coder@localhost`) or T-HERMES-08 (upgrade routine). Webapp/dashboard impressions still not collected.
 3. For T-PIPE-02: `opencode run` needs `</dev/null`; several commands start a background server
@@ -134,7 +136,8 @@ oMLX the only provider via user + root-owned system policies, thinking on, globa
 - `agora-main` moved to the MTP build (2026-12-11). Its +45% holds for single requests only. Logs:
   `agents/hermes/notes.md` → "oMLX observations". Qwen4 waits for oMLX 0.8.6 (TODO.md Unscheduled).
 - After a reboot the LLM host waits for a FileVault unlock. Not a major constraint: the operator is
-  covering it with UPS, KVM and Tailscale (expected in place the week of 2026-12-11).
+  covering it with UPS, KVM and Tailscale (expected the week of 2026-12-11; **unconfirmed** as of 2026-12-18,
+  ask: TODO O9).
 - The repo is **public**: host-specific overlay values go in gitignored `overlay/config.local.yaml`.
 - Never click the Webapp's "Update available" (its own git-fetch check; the marker refuses it anyway).
 - `code_execution` stays enabled (operator decision; notes.md → "Scripting to keep context small").

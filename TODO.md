@@ -209,13 +209,14 @@ Project questions:
 - **O3** How far behind latest is acceptable before a catch-up upgrade. Low priority given D10/D12. → accepted risk for now
 - **O5** Exact watch schedule and alert wording. → T-HERMES-10
 - **O6** Backup target and retention for agent homes beyond the pre-upgrade snapshot. → T-HERMES-08
+- **O9** Are the UPS and KVM (for the post-reboot FileVault unlock) in place? Expected the week of 2026-12-11; unconfirmed as of 2026-12-18. → ask the operator at next session start
 
 ## 4. Standing operations
 Recurring work: no IDs, no checkboxes, tracked by last-run date.
 
 | Operation | Cadence / trigger | Last run | Notes |
 |---|---|---|---|
-| Release and advisory check (Hermes, OpenCode) | ~weekly | 2026-12-11 | Alert only on security fix or wanted feature (D10). Never upgrade without go-ahead. Automated by T-HERMES-10. 2026-12-11: v1.0.1, v1.0.2 out, no security fixes, no action. Candidates for the T-HERMES-09 practice upgrade. |
+| Release and advisory check (Hermes, OpenCode) | ~weekly | 2026-12-11 | **Overdue as of 2026-12-18** (OpenCode shipped 2.6.0–2.6.4 in two days; run at next session start). Alert only on security fix or wanted feature (D10). Never upgrade without go-ahead. Automated by T-HERMES-10. 2026-12-11: v1.0.1, v1.0.2 out, no security fixes, no action. Candidates for the T-HERMES-09 practice upgrade. |
 
 ## 5. Unscheduled
 Ideas that came up but aren't committed work. No ID until promoted into a track.
