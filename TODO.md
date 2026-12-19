@@ -48,7 +48,7 @@
 - [x] T-HERMES-12 Browser UI for Hermes from the operator's Macs over Tailscale (resolved 2026-12-16: gateway Webapp always on via `tailscale serve` :8443 with password sign-in; deprecated dashboard on demand via `scripts/hermes-dashboard.sh`)
 
 ### PIPE — Track 2: Coding pipeline
-- [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/`
+- [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/` (in progress: account created and verified 2026-12-18; OpenCode install next)
 - [ ] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback)
 - [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
 - [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)
@@ -107,6 +107,9 @@
 
 ### PIPE — Track 2: Coding pipeline
 - [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/`
+  - 2026-12-18: `coder` created by the operator with the service-account pattern; key `agora_coder-ed25519`, alias
+    `agora-coder-ts`, in `com.apple.access_ssh`. Verify 13/13 PASS; Xcode 27.3 + Swift 6.4.4 usable with no admin setup.
+    Record: `shared/access/coder-account.md`. Remaining: OpenCode native + pinned, `agents/opencode/`.
 - [ ] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback)
 - [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
 - [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)

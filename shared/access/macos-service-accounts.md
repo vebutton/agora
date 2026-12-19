@@ -1,6 +1,6 @@
 # macOS service accounts on the LLM host
 
-How agora creates a per-agent account (`hermes`, later `coder`) and why each step is there.
+How agora creates a per-agent account (`hermes`, `coder`) and why each step is there.
 These are operator steps that need admin (D4). Reuse them for every agent account and
 review existing accounts against them.
 
