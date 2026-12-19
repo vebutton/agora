@@ -48,7 +48,7 @@
 - [x] T-HERMES-12 Browser UI for Hermes from the operator's Macs over Tailscale (resolved 2026-12-16: gateway Webapp always on via `tailscale serve` :8443 with password sign-in; deprecated dashboard on demand via `scripts/hermes-dashboard.sh`)
 
 ### PIPE — Track 2: Coding pipeline
-- [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/` (in progress: account created and verified 2026-12-18; OpenCode v2.6.4 installed pinned, update-locked; overlay v1 applied, local-model run passes; system policies in; smoke test next)
+- [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/` (in progress: account created and verified 2026-12-18; OpenCode v2.6.4 installed pinned, update-locked; overlay v1 applied, local-model run passes; system policies in; smoke test 10/10 PASS; only a verify check remains)
 - [ ] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback)
 - [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
 - [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)
@@ -115,7 +115,9 @@
     `agents/opencode/version.lock` + `notes.md`.
   - 2026-12-18: overlay v1 (`agents/opencode/overlay/`): oMLX the only provider via policies, thinking on (title agent off),
     131k context, global AGENTS.md. `opencode run` answered from `omlx/agora-main`. Root-owned system policies installed
-    by the operator and loaded. Remaining: a verify check, smoke test (Swift package with a failing test).
+    by the operator and loaded. Remaining: a verify check.
+  - 2026-12-18: smoke test `agents/opencode/smoke-test/run.sh`: 10/10 PASS (OpenCode 14 s, tests untouched by hash,
+    referee re-ran `swift test` on golden tests, all messages from `omlx`). Details in `agents/opencode/notes.md`.
 - [ ] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback)
 - [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
 - [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)

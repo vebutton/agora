@@ -91,7 +91,25 @@ no apply/verify tooling yet (D18: wait and see what Hermes's tooling and this ha
 - Update check still not seen in a log: neither `run` nor `models` triggers it at info level. The config and env
   layers are confirmed loaded; leave it at that unless the TUI shows otherwise.
 
+## Smoke test (2026-12-18) **[tested]**
+`agents/opencode/smoke-test/run.sh` (from the operator's machine) copies `fixture/` (a Swift package with a stubbed
+`romanNumeral(_:)`, four XCTest cases and a task file with a done-when) into a fresh git repo at
+`~coder/agora/smoke/<ts>/ws`, then `remote.sh` runs OpenCode and referees. Ten checks: fixture starts red;
+`opencode run --standalone --auto --archived` finishes within the cap (default 900 s); tests, Package.swift and
+task file unchanged by sha256; only `Sources/` changed; a commit on `task/001`; clean tree; no remote; the referee
+restores the golden tests and runs `swift test` itself; every assistant message from `omlx`; no process left.
+- First run 2026-12-18: **10/10 PASS**. OpenCode took 14 s, wrote the standard greedy table, ran `swift test`
+  itself, committed (`Implement romanNumeral conversion`) and reported the exact command and result, as the
+  global AGENTS.md asks. A trivial task: it proves the plumbing (model, rules, tools, git, Xcode toolchain), not
+  coding ability on real tickets.
+- `--auto` approves anything not explicitly denied. Defaults are "allow all" except reading `.env` files, so
+  unattended runs currently have no permission limits beyond the account and the policies. Tighten at T-PIPE-03
+  (e.g. deny `git push *`, `external_directory`).
+- Run folders accumulate under `~coder/agora/smoke/`; logs (incl. `opencode.out`) sit in `logs/`, outside the
+  workspace (research Q-B5).
+
 ## Open
 - AGENTS.md rules are a first cut; T-PIPE-03 adds caps and stuck detection, T-PIPE-02 the task-file contract.
 - Permissions for unattended runs (what `build` may do without asking) → T-PIPE-02/03.
-- Smoke test, `version.lock`-based verify, and how Hermes starts it (T-PIPE-02).
+- A verify check (pin by `binary_sha256`, overlay files match, system policies present, no service running).
+- How Hermes starts it (T-PIPE-02): call `run` with `</dev/null`; the smoke test's referee steps are a template for D20.
