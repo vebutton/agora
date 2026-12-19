@@ -108,8 +108,15 @@ restores the golden tests and runs `swift test` itself; every assistant message 
 - Run folders accumulate under `~coder/agora/smoke/`; logs (incl. `opencode.out`) sit in `logs/`, outside the
   workspace (research Q-B5).
 
+## Verify (2026-12-18) **[tested]**
+`agents/opencode/verify.sh [alias]`, read-only, 17 checks: binary sha256 = `version.lock`, `--version`, signer and
+`codesign --verify --strict`, symlink; `opencode.jsonc` and `AGENTS.md` hashes = overlay, no stray `opencode.json`/
+`config.json`; system policies root:wheel 644, not writable by `coder`, content = `overlay/system-policies.json` (parsed
+JSON); `OPENCODE_DISABLE_AUTOUPDATE=1` in `.zshenv`, no `~/.opencode/bin` copy; key file 600 and exported (value
+never read out); `opencode models --standalone` = `omlx/agora-main` only (`--standalone` doesn't start the service);
+no OpenCode process. 17/17 on 2026-12-18. Its first run caught a stale `config=` path in `version.lock`.
+
 ## Open
 - AGENTS.md rules are a first cut; T-PIPE-03 adds caps and stuck detection, T-PIPE-02 the task-file contract.
 - Permissions for unattended runs (what `build` may do without asking) → T-PIPE-02/03.
-- A verify check (pin by `binary_sha256`, overlay files match, system policies present, no service running).
 - How Hermes starts it (T-PIPE-02): call `run` with `</dev/null`; the smoke test's referee steps are a template for D20.

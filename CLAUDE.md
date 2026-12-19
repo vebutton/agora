@@ -89,7 +89,8 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
   Plane ticket flows Plane → Hermes → OpenCode → PR on GitHub, with status posted to Plane
   and Discord. Together with Track 1's practice upgrade and rollback, this completes the v1
   definition of done.
-- **Status:** Not started.
+- **Status:** In progress. T-PIPE-01 done (2026-12-18): `coder` account, OpenCode v2.6.4 pinned and update-locked,
+  oMLX-only overlay, smoke test and verify pass. Next: T-PIPE-02 (how Hermes starts OpenCode).
 - **Depends on:** Track 1. It may build on the Hermes install, but Track 1 must not be built
   to depend on anything here.
 

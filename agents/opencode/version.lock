@@ -12,5 +12,5 @@ signer=Developer ID Application: Anomaly Innovations, Inc. (5NZ4Q7NXJ4)
 install_dir=/Users/coder/.local/opt/opencode/v2.6.4
 binary=/Users/coder/.local/opt/opencode/v2.6.4/opencode
 symlink=/Users/coder/.local/bin/opencode
-config=/Users/coder/.config/opencode/opencode.json
+config=/Users/coder/.config/opencode/opencode.jsonc
 installed=2026-12-18

@@ -48,7 +48,7 @@
 - [x] T-HERMES-12 Browser UI for Hermes from the operator's Macs over Tailscale (resolved 2026-12-16: gateway Webapp always on via `tailscale serve` :8443 with password sign-in; deprecated dashboard on demand via `scripts/hermes-dashboard.sh`)
 
 ### PIPE — Track 2: Coding pipeline
-- [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/` (in progress: account created and verified 2026-12-18; OpenCode v2.6.4 installed pinned, update-locked; overlay v1 applied, local-model run passes; system policies in; smoke test 10/10 PASS; only a verify check remains)
+- [x] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/` (resolved 2026-12-18: `coder` account verified 13/13; OpenCode v2.6.4 pinned by binary sha256, self-update locked; overlay: oMLX the only provider via user + root-owned system policies; smoke test 10/10; `agents/opencode/verify.sh` 17/17)
 - [ ] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback)
 - [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
 - [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)
@@ -106,7 +106,7 @@
   button is refused by the marker, never use it. Bundle rebuild on upgrade → T-HERMES-08.
 
 ### PIPE — Track 2: Coding pipeline
-- [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/`
+- [x] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/` (resolved 2026-12-18: `coder` account verified 13/13; OpenCode v2.6.4 pinned by binary sha256, self-update locked; overlay: oMLX the only provider via user + root-owned system policies; smoke test 10/10; `agents/opencode/verify.sh` 17/17)
   - 2026-12-18: `coder` created by the operator with the service-account pattern; key `agora_coder-ed25519`, alias
     `agora-coder-ts`, in `com.apple.access_ssh`. Verify 13/13 PASS; Xcode 27.3 + Swift 6.4.4 usable with no admin setup.
     Record: `shared/access/coder-account.md`.
@@ -115,9 +115,11 @@
     `agents/opencode/version.lock` + `notes.md`.
   - 2026-12-18: overlay v1 (`agents/opencode/overlay/`): oMLX the only provider via policies, thinking on (title agent off),
     131k context, global AGENTS.md. `opencode run` answered from `omlx/agora-main`. Root-owned system policies installed
-    by the operator and loaded. Remaining: a verify check.
+    by the operator and loaded.
   - 2026-12-18: smoke test `agents/opencode/smoke-test/run.sh`: 10/10 PASS (OpenCode 14 s, tests untouched by hash,
     referee re-ran `swift test` on golden tests, all messages from `omlx`). Details in `agents/opencode/notes.md`.
+  - 2026-12-18: `agents/opencode/verify.sh`: 17 checks (pin, signer, symlink, overlay hashes, system policies owner/content,
+    update lock, key presence, only model `omlx/agora-main`, no service running). 17/17 PASS. Closed.
 - [ ] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback)
 - [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
 - [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)
