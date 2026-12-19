@@ -1,0 +1,9 @@
+{
+  "policies": [
+    { "action": "provider.use", "resource": "*", "effect": "deny" },
+    { "action": "provider.use", "resource": "omlx", "effect": "allow" },
+    { "action": "integration.connect", "resource": "*", "effect": "deny" },
+    { "action": "websearch.use", "resource": "*", "effect": "deny" },
+    { "action": "experimental.server.pair", "resource": "*", "effect": "deny" }
+  ]
+}

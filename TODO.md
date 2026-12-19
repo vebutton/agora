@@ -48,7 +48,7 @@
 - [x] T-HERMES-12 Browser UI for Hermes from the operator's Macs over Tailscale (resolved 2026-12-16: gateway Webapp always on via `tailscale serve` :8443 with password sign-in; deprecated dashboard on demand via `scripts/hermes-dashboard.sh`)
 
 ### PIPE — Track 2: Coding pipeline
-- [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/` (in progress: account created and verified 2026-12-18; OpenCode v2.6.4 installed pinned, update-locked; overlay next)
+- [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/` (in progress: account created and verified 2026-12-18; OpenCode v2.6.4 installed pinned, update-locked; overlay v1 applied, local-model run passes; system policies + smoke test next)
 - [ ] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback)
 - [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
 - [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)
@@ -112,7 +112,10 @@
     Record: `shared/access/coder-account.md`.
   - 2026-12-18: OpenCode v2.6.4 installed from the release zip (sha256 checked, Developer ID signed) to
     `~coder/.local/opt/opencode/v2.6.4/`; self-update off via config + env, and the install path defeats its updater.
-    `agents/opencode/version.lock` + `notes.md`. Remaining: overlay (oMLX provider, turn off 2.6 defaults), verify, smoke test.
+    `agents/opencode/version.lock` + `notes.md`.
+  - 2026-12-18: overlay v1 (`agents/opencode/overlay/`): oMLX the only provider via policies, thinking on (title agent off),
+    131k context, global AGENTS.md. `opencode run` answered from `omlx/agora-main`. Remaining: root-owned system policies
+    (operator), a verify check, smoke test (Swift package with a failing test).
 - [ ] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback)
 - [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
 - [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)
@@ -216,6 +219,7 @@ Ideas that came up but aren't committed work. No ID until promoted into a track.
 - A review step (e.g. Claude reviewing PRs) in front of the operator's merge (O7).
 - Second agent: Pi or another (O8). Triggers extracting shared pieces (D18).
 - Model gateway in front of oMLX (several engines, per-agent keys or budgets) (D7, Q-C1).
+- Separate oMLX API key per agent account (`coder` reuses Hermes's `OMLX_API_KEY` for now, operator 2026-12-18), so a key leaked by model-written code under `coder` can be revoked alone. Needs a key created in oMLX by the operator, a vault entry, and push-env to `coder`.
 - Qwen4 behind `agora-main`: on hold until oMLX 0.8.6 stable (the LLM host runs 0.8.3; Qwen4 needs ≥ 0.8.5).
   oMLX upgrades are an operator step. Re-run the endpoint check and smoke test after any alias move.
 - Single health view across all agents (D8), once there's more than one agent to view.

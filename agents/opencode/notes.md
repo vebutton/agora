@@ -58,9 +58,37 @@ D20). The 1.x line is also behind on fixes. Digest: `docs/research-answers.md`.
 - `opencode service stop` stops it. Stopped after install; none running. Until T-PIPE-02 decides how Hermes
   starts OpenCode, avoid commands that start the service, or stop it after.
 
+## Overlay v1 (2026-12-18) **[tested]**
+Files: `overlay/opencode.jsonc` → `~coder/.config/opencode/opencode.jsonc` (replaced the one-line `opencode.json`,
+backup in `~coder/agora/backups/`), `overlay/AGENTS.md` → `~coder/.config/opencode/AGENTS.md`. Copied with scp;
+no apply/verify tooling yet (D18: wait and see what Hermes's tooling and this have in common).
+- **2.x schema differs from what the research assumed (1.x):** `providers` (not `provider`), keys under
+  `settings.apiKey`, `policies` replace `disabled_providers`/`enabled_providers`, `agents.title.model` replaces
+  `small_model`. 1.x fields still load and are normalised silently.
+- **Provider:** custom `omlx` (openai-compatible package) → `http://127.0.0.1:8000/v1`, model `agora-main`,
+  context 131072 / output 32768. Key `{env:OMLX_API_KEY}`: push-env writes `~/.config/agora/omlx.env` (600),
+  `~/.zshenv` exports it. (`{file:}` would read the whole `KEY=value` line, so env it is.)
+- **Thinking:** oMLX puts Qwen's reasoning in `reasoning_content` (set as `compatibility.reasoningField`).
+  `chat_template_kwargs.enable_thinking: false` in the body turns it off (53 → 0 reasoning tokens). On by
+  default; variant `nothink` for the title agent.
+- **Policies:** deny every `provider.use` except `omlx`; deny `integration.connect` (Console, company sign-in,
+  gateways), `websearch.use`, `experimental.server.pair`. All accepted (no warnings in the log). Result:
+  `opencode models` lists only `omlx/agora-main`. Global policies beat project files, so a ticket repo can't
+  re-enable a provider; but `coder` can edit its own global file → root-owned system copy proposed
+  (`overlay/system-policies.json` → `/Library/Application Support/opencode/opencode.json`, operator step).
+- **Run check:** `opencode run --standalone "…" </dev/null` → `pong`, exit 0; session stored `providerID: omlx`,
+  footer `build · agora-main`; global AGENTS.md loaded; no service left running.
+- **`opencode run` needs stdin closed** when nothing is piped in: over SSH without `</dev/null` it waited the
+  full 300 s with no output. Hermes must call it that way (T-PIPE-02).
+- `opencode models` also starts the background service (stopped after). `~/.config/opencode/service.json` holds
+  a generated service password (600), so the service has sign-in.
+- OpenCode reads `CLAUDE.md` where no `AGENTS.md` exists, and `~/.claude` skills; `coder` has neither. Workload
+  repos' CLAUDE.md files would be read too. `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1` turns that off if unwanted.
+- Update check still not seen in a log: neither `run` nor `models` triggers it at info level. The config and env
+  layers are confirmed loaded; leave it at that unless the TUI shows otherwise.
+
 ## Open
-- Overlay (`opencode.json`, AGENTS.md rules, limits): oMLX as the only provider via `agora-main`,
-  `disabled_providers: ["opencode"]`, key from a 600 file (vault → push-env), `small_model` thinking off,
-  `limit.context` ≥ 48K, thinking on; turn off the 2.6 defaults above. Then a run that confirms the local model
-  answered (a broken config fails open to a cloud model). Per `docs/research-answers.md` Q-B1/Q-B4.
+- Root-owned system policies (operator step), then re-check `opencode models`.
+- AGENTS.md rules are a first cut; T-PIPE-03 adds caps and stuck detection, T-PIPE-02 the task-file contract.
+- Permissions for unattended runs (what `build` may do without asking) → T-PIPE-02/03.
 - Smoke test, `version.lock`-based verify, and how Hermes starts it (T-PIPE-02).

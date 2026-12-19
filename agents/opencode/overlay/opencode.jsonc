@@ -1,0 +1,63 @@
+// agora overlay for OpenCode v2.6.4 → ~coder/.config/opencode/opencode.jsonc (global config).
+// Sources: docs at the v2.6.4 tag (config, providers, models, policies, migrate-v1) and the updater source.
+// Decisions and test results: agents/opencode/notes.md. Research input: docs/research-answers.md (Q-B1, Q-B4).
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Never self-update (D2). Only the global config is read for this; env OPENCODE_DISABLE_AUTOUPDATE=1 is the second layer.
+  "update": "disable",
+
+  // No session sharing to opencode.ai.
+  "share": "disabled",
+
+  // The local model only. A broken config otherwise falls back to "the newest available supported model",
+  // which can be a cloud one (research Q-B1: fails open, silently). The policies below make that impossible.
+  "model": "omlx/agora-main",
+
+  "providers": {
+    "omlx": {
+      "name": "oMLX (local)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8000/v1",
+        // OMLX_API_KEY comes from ~coder/.config/agora/omlx.env (600, scripts/push-env.sh), exported by ~/.zshenv.
+        // Currently the same key as Hermes (operator 2026-12-18; separate keys are in TODO Unscheduled).
+        "apiKey": "{env:OMLX_API_KEY}"
+      },
+      "models": {
+        // The job-named alias, never a model folder name. Today: Qwen3.8-Flash-Next-oQ4e-mtp (research Q-B4).
+        "agora-main": {
+          "name": "agora-main (local Qwen)",
+          "capabilities": { "tools": true, "input": ["text"], "output": ["text"] },
+          // Same window Hermes uses (oMLX allows 262144). Research floor is 48K.
+          "limit": { "context": 131072, "output": 32768 },
+          // Tested 2026-12-18: oMLX streams Qwen's thinking in reasoning_content.
+          "compatibility": { "reasoningField": "reasoning_content" },
+          // Thinking is on by default (research Q-B1: on for coding). "nothink" turns it off per request
+          // (tested 2026-12-18: chat_template_kwargs.enable_thinking=false → 0 reasoning tokens).
+          "variants": [
+            { "id": "nothink", "body": { "chat_template_kwargs": { "enable_thinking": false } } }
+          ]
+        }
+      }
+    }
+  },
+
+  "agents": {
+    // V1's small_model. Session titles don't need thinking (research Q-B1: the title request otherwise thinks unbounded).
+    "title": { "model": "omlx/agora-main#nothink" }
+  },
+
+  // Policies only tighten. Last match wins; global beats project files, so a ticket's repo can't re-enable these.
+  // The same list is proposed for the root-owned system config (operator step), which coder can't edit.
+  "policies": [
+    { "action": "provider.use", "resource": "*", "effect": "deny" },
+    { "action": "provider.use", "resource": "omlx", "effect": "allow" },
+    // No /connect sign-ins (Console, company identities, gateways: 2.6 ships these on by default).
+    { "action": "integration.connect", "resource": "*", "effect": "deny" },
+    // The coder needs only loopback oMLX (research Q-B5). No web search.
+    { "action": "websearch.use", "resource": "*", "effect": "deny" },
+    // No remote pairing or tunnel to the background service.
+    { "action": "experimental.server.pair", "resource": "*", "effect": "deny" }
+  ]
+}
