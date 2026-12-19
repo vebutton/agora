@@ -1,0 +1,16 @@
+# OpenCode pin. Changed only by the upgrade routine (D13) after operator go-ahead (D11).
+# Installed from the GitHub release zip (no install script, no npm/brew), so OpenCode's own
+# updater can't recognise the install method and can't replace it.
+version=v2.6.4
+commit=a448ad5c1c124f63b3395a2099a9f19269282247
+upstream=https://github.com/anomalyco/opencode
+channel=latest
+asset=opencode-darwin-arm64.zip
+asset_sha256=48cf893a28a3df18c03a541a2174dfe35fd0cdb316ceb841544500bcfaafc197
+binary_sha256=e0b1bf9d9ff274667f11b3041672dd6ecde25e3ddd6dab2b178c3e7cdfb88593
+signer=Developer ID Application: Anomaly Innovations, Inc. (5NZ4Q7NXJ4)
+install_dir=/Users/coder/.local/opt/opencode/v2.6.4
+binary=/Users/coder/.local/opt/opencode/v2.6.4/opencode
+symlink=/Users/coder/.local/bin/opencode
+config=/Users/coder/.config/opencode/opencode.jsonc
+installed=2026-12-18

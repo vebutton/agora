@@ -1,0 +1,73 @@
+#!/bin/sh
+# Verify the OpenCode install under `coder` against this repo (T-PIPE-01). Read-only on the host.
+#   agents/opencode/verify.sh [ssh-alias]          (default: agora-coder-ts)
+# Checks the pin (version, binary sha256, signer, symlink), the overlay files, the root-owned system policies,
+# the update lock, the oMLX key's presence (never its value), the effective model list, and that no background
+# service is running. Exits non-zero if any check fails.
+set -eu
+alias_=${1:-agora-coder-ts}
+here=$(cd "$(dirname "$0")" && pwd)
+lock="$here/version.lock"
+get() { sed -n "s/^$1=//p" "$lock"; }
+sha() { shasum -a 256 "$1" | awk '{print $1}'; }
+
+version=$(get version); binary=$(get binary); bsha=$(get binary_sha256); signer=$(get signer)
+symlink=$(get symlink); config=$(get config)
+cfg_sha=$(sha "$here/overlay/opencode.jsonc"); agents_sha=$(sha "$here/overlay/AGENTS.md")
+# System policies compared as parsed JSON, so whitespace from the operator's paste doesn't matter.
+sys_json=$(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1])), sort_keys=True, separators=(",",":")))' \
+  "$here/overlay/system-policies.json")
+
+ssh -o BatchMode=yes "$alias_" "zsh -s -- '$version' '$binary' '$bsha' '$signer' '$symlink' '$config' '$cfg_sha' '$agents_sha' '$sys_json'" <<'REMOTE'
+version=$1 binary=$2 bsha=$3 signer=$4 symlink=$5 config=$6 cfg_sha=$7 agents_sha=$8 sys_json=$9
+sysfile="/Library/Application Support/opencode/opencode.json"
+fail=0
+ok()  { printf 'PASS  %s\n' "$1"; }
+bad() { printf 'FAIL  %s%s\n' "$1" "${2:+ ($2)}"; fail=1; }
+sha() { shasum -a 256 "$1" 2>/dev/null | awk '{print $1}'; }
+
+# Pin
+[ "$(sha "$binary")" = "$bsha" ] && ok "binary sha256 matches version.lock" || bad "binary sha256 matches version.lock" "got $(sha "$binary")"
+v=$("$binary" --version </dev/null 2>&1 | tail -1)
+[ "$v" = "opencode $version" ] && ok "reports $v" || bad "reports opencode $version" "got '$v'"
+s=$(codesign -dv --verbose=2 "$binary" 2>&1 | sed -n 's/^Authority=//p' | head -1)
+[ "$s" = "$signer" ] && ok "signed by $signer" || bad "signed by $signer" "got '$s'"
+codesign --verify --strict "$binary" 2>/dev/null && ok "signature valid" || bad "signature valid"
+[ "$(readlink "$symlink")" = "$binary" ] && ok "symlink $symlink → pinned binary" || bad "symlink → pinned binary" "points to '$(readlink "$symlink")'"
+
+# Overlay
+[ "$(sha "$config")" = "$cfg_sha" ] && ok "opencode.jsonc matches overlay" || bad "opencode.jsonc matches overlay" "drift"
+[ "$(sha "$(dirname "$config")/AGENTS.md")" = "$agents_sha" ] && ok "AGENTS.md matches overlay" || bad "AGENTS.md matches overlay" "drift"
+stray=$(ls "$(dirname "$config")" | grep -E '^(config\.json|opencode\.json)$' | tr '\n' ' ')
+[ -z "$stray" ] && ok "no other global config file" || bad "no other global config file" "found: $stray"
+
+# System policies (root-owned, so coder can't loosen them)
+if [ -f "$sysfile" ]; then
+  owner=$(stat -f %Su:%Sg "$sysfile"); mode=$(stat -f %Lp "$sysfile")
+  [ "$owner" = "root:wheel" ] && [ "$mode" = "644" ] && ok "system policies root:wheel 644" || bad "system policies root:wheel 644" "$owner $mode"
+  [ -w "$sysfile" ] || [ -w "$(dirname "$sysfile")" ] && bad "system policies not writable by coder" || ok "system policies not writable by coder"
+  got=$(/usr/bin/python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1])), sort_keys=True, separators=(",",":")))' "$sysfile" 2>&1)
+  [ "$got" = "$sys_json" ] && ok "system policies match overlay" || bad "system policies match overlay" "drift"
+else
+  bad "system policies present" "$sysfile missing"
+fi
+
+# Update lock (config value is covered by the overlay hash)
+grep -q '^export OPENCODE_DISABLE_AUTOUPDATE=1' ~/.zshenv && ok "OPENCODE_DISABLE_AUTOUPDATE=1 in ~/.zshenv" || bad "OPENCODE_DISABLE_AUTOUPDATE=1 in ~/.zshenv"
+[ ! -e ~/.opencode/bin/opencode ] && ok "no installer copy in ~/.opencode/bin" || bad "no installer copy in ~/.opencode/bin" "an upgrade may have run"
+
+# oMLX key: present and exported, value never printed
+kf=~/.config/agora/omlx.env
+[ -f "$kf" ] && [ "$(stat -f %Lp "$kf")" = "600" ] && grep -q '^OMLX_API_KEY=.' "$kf" && ok "key file present, mode 600" || bad "key file present, mode 600"
+[ -n "${OMLX_API_KEY:-}" ] && ok "OMLX_API_KEY exported in zsh" || bad "OMLX_API_KEY exported in zsh"
+
+# Effective config: the only model is the local one (private server, so no service is started)
+m=$("$binary" models --standalone </dev/null 2>&1 | tr '\n' ' ' | sed 's/ $//')
+[ "$m" = "omlx/agora-main" ] && ok "only model: omlx/agora-main" || bad "only model: omlx/agora-main" "got '$m'"
+
+# No background service left running
+sleep 1
+pgrep -u "$(id -un)" -f opencode >/dev/null && bad "no OpenCode process running" "$(pgrep -u "$(id -un)" -fl opencode | head -2 | tr '\n' ' ')" || ok "no OpenCode process running"
+
+exit $fail
+REMOTE

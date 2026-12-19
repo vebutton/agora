@@ -38,7 +38,7 @@ upgrade and recover. Claude operates the agents. The agents don't maintain thems
 | D6 | One shared model for all agents | The best current local Qwen, served once via oMLX. |
 | D7 | Agents use a stable model alias, not oMLX directly | E.g. `local-best`, so a Qwen swap doesn't reconfigure agents. For now the alias is the oMLX model name or alias. A gateway is a **deliberate future step**, built only on real need (several engines, per-agent keys or budgets). **Not LiteLLM:** the research project dropped it after a backdoored release (1.107.0, 2026-11). |
 | D8 | Built-in monitoring first | Use `hermes dashboard` and add-ons. Build only what covers the whole setup: upgrade tooling, an endpoint check, one health view across agents. Verify version and port at install time. |
-| D9 | Existing model monitoring stays as is | macmon plus an MLX monitoring tool (name open, Q-C2). |
+| D9 | Existing model monitoring stays as is | macmon plus mlxtop (Q-C2, resolved 2026-12-18). |
 | D10 | Watching ≠ upgrading | About weekly release and advisory check. Alert the operator only on **a security fix** or **a feature they care about**. Otherwise stay pinned. |
 | D11 | Nothing upgrades without the operator's go-ahead | No drift. |
 | D12 | Customisations live in the repo as an overlay | Config tweaks, patches, token and loop limits. Reapplied and checked after every upgrade. |

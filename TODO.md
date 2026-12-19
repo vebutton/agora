@@ -48,7 +48,7 @@
 - [x] T-HERMES-12 Browser UI for Hermes from the operator's Macs over Tailscale (resolved 2026-12-16: gateway Webapp always on via `tailscale serve` :8443 with password sign-in; deprecated dashboard on demand via `scripts/hermes-dashboard.sh`)
 
 ### PIPE — Track 2: Coding pipeline
-- [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/`
+- [x] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/` (resolved 2026-12-18: `coder` account verified 13/13; OpenCode v2.6.4 pinned by binary sha256, self-update locked; overlay: oMLX the only provider via user + root-owned system policies; smoke test 10/10; `agents/opencode/verify.sh` 17/17)
 - [ ] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback)
 - [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
 - [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)
@@ -106,7 +106,20 @@
   button is refused by the marker, never use it. Bundle rebuild on upgrade → T-HERMES-08.
 
 ### PIPE — Track 2: Coding pipeline
-- [ ] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/`
+- [x] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/` (resolved 2026-12-18: `coder` account verified 13/13; OpenCode v2.6.4 pinned by binary sha256, self-update locked; overlay: oMLX the only provider via user + root-owned system policies; smoke test 10/10; `agents/opencode/verify.sh` 17/17)
+  - 2026-12-18: `coder` created by the operator with the service-account pattern; key `agora_coder-ed25519`, alias
+    `agora-coder-ts`, in `com.apple.access_ssh`. Verify 13/13 PASS; Xcode 27.3 + Swift 6.4.4 usable with no admin setup.
+    Record: `shared/access/coder-account.md`.
+  - 2026-12-18: OpenCode v2.6.4 installed from the release zip (sha256 checked, Developer ID signed) to
+    `~coder/.local/opt/opencode/v2.6.4/`; self-update off via config + env, and the install path defeats its updater.
+    `agents/opencode/version.lock` + `notes.md`.
+  - 2026-12-18: overlay v1 (`agents/opencode/overlay/`): oMLX the only provider via policies, thinking on (title agent off),
+    131k context, global AGENTS.md. `opencode run` answered from `omlx/agora-main`. Root-owned system policies installed
+    by the operator and loaded.
+  - 2026-12-18: smoke test `agents/opencode/smoke-test/run.sh`: 10/10 PASS (OpenCode 14 s, tests untouched by hash,
+    referee re-ran `swift test` on golden tests, all messages from `omlx`). Details in `agents/opencode/notes.md`.
+  - 2026-12-18: `agents/opencode/verify.sh`: 17 checks (pin, signer, symlink, overlay hashes, system policies owner/content,
+    update lock, key presence, only model `omlx/agora-main`, no service running). 17/17 PASS. Closed.
 - [ ] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback)
 - [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
 - [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)
@@ -177,18 +190,18 @@
 Unanswered research questions (from the concept handoff):
 - **Q-A2** Hermes install method and layout: what to back up, what the overlay covers. → T-HERMES-01 (resolved 2026-11-30: see agents/hermes/notes.md → Layout)
 - **Q-A4** Which Hermes version to pin first, and known bad releases. → T-HERMES-01 (resolved 2026-11-30: v0.23.5, floor ≥ v0.23.2)
-- **Q-A5** Hermes + Qwen via oMLX: tool-call reliability, context length, streaming, API quirks, and settings that stop token spinning and loops. → T-HERMES-06
+- **Q-A5** Hermes + Qwen via oMLX: tool-call reliability, context length, streaming, API quirks, and settings that stop token spinning and loops. → T-HERMES-06, T-PIPE-03 (answered by the research project 2026-11-29, received 2026-12-18: docs/research-answers.md; input, not settled)
 - **Q-A6** Which built-in monitoring and dashboard pieces are worth turning on. → T-HERMES-01 (resolved 2026-11-30: dashboard on loopback via SSH tunnel; the monitoring plugin and hermesd weren't found upstream)
-- **Q-B1** Lessons from OpenCode testing on the work Mac. → T-PIPE-01
-- **Q-B3** (detail) How results and exit status return from OpenCode to Hermes. → T-PIPE-02
-- **Q-B4** Qwen model, quant and context settings for OpenCode, and whether one model serves both agents well. → T-PIPE-01
-- **Q-B5** Guardrails that worked in practice: caps, loop detection, filesystem and network limits for `coder`. → T-PIPE-03
-- **Q-B6** GitHub credential for Hermes: fine-grained PAT, deploy key or GitHub App. → T-PIPE-04
-- **Q-B7** Can oMLX handle Hermes plus concurrent OpenCode tasks, or should tasks queue one at a time? → T-PIPE-03
+- **Q-B1** Lessons from OpenCode testing on the work Mac. → T-PIPE-01 (answered by the research project 2026-11-29, received 2026-12-18: docs/research-answers.md; input, not settled). Its "stay on 1.19.x" was weighed and declined: 2.6.4 kept (operator, 2026-12-18)
+- **Q-B3** (detail) How results and exit status return from OpenCode to Hermes. → T-PIPE-02 (answered by the research project 2026-11-29, received 2026-12-18: docs/research-answers.md; input, not settled)
+- **Q-B4** Qwen model, quant and context settings for OpenCode, and whether one model serves both agents well. → T-PIPE-01 (answered by the research project 2026-11-29, received 2026-12-18: docs/research-answers.md; input, not settled): `agora-main` for both, coder ≥48K context, thinking on
+- **Q-B5** Guardrails that worked in practice: caps, loop detection, filesystem and network limits for `coder`. → T-PIPE-03 (answered by the research project 2026-11-29, received 2026-12-18: docs/research-answers.md; input, not settled)
+- **Q-B6** GitHub credential for Hermes: fine-grained PAT, deploy key or GitHub App. → T-PIPE-04 (answered by the research project 2026-11-29, received 2026-12-18: docs/research-answers.md; input, not settled): fine-grained PAT, project repos only
+- **Q-B7** Can oMLX handle Hermes plus concurrent OpenCode tasks, or should tasks queue one at a time? → T-PIPE-03 (answered by the research project 2026-11-29, received 2026-12-18: docs/research-answers.md; input, not settled): queue one at a time for v1
   (2026-12-11: the MTP build only speeds up batch=1, a point for queueing. Measure under real Hermes + `coder`
   load: tok/s and the `MTP path activated … batch=N` / `accept=x/y` lines in the oMLX server log, which `hermes` can read.)
 - **Q-C1** Gateway now or later, and which one (not LiteLLM, D7). → accepted as "later" until a real need appears
-- **Q-C2** Name of the MLX monitoring tool alongside macmon. → record in CLAUDE.local.md when known
+- **Q-C2** Name of the MLX monitoring tool alongside macmon. → record in CLAUDE.local.md when known (resolved 2026-12-18: mlxtop; not installed on the LLM host yet)
 
 Project questions:
 - **O1** How Hermes starts OpenCode: `opencode serve` under `coder` vs SSH to `coder@localhost`. → T-PIPE-02
@@ -210,6 +223,7 @@ Ideas that came up but aren't committed work. No ID until promoted into a track.
 - A review step (e.g. Claude reviewing PRs) in front of the operator's merge (O7).
 - Second agent: Pi or another (O8). Triggers extracting shared pieces (D18).
 - Model gateway in front of oMLX (several engines, per-agent keys or budgets) (D7, Q-C1).
+- Separate oMLX API key per agent account (`coder` reuses Hermes's `OMLX_API_KEY` for now, operator 2026-12-18), so a key leaked by model-written code under `coder` can be revoked alone. Needs a key created in oMLX by the operator, a vault entry, and push-env to `coder`.
 - Qwen4 behind `agora-main`: on hold until oMLX 0.8.6 stable (the LLM host runs 0.8.3; Qwen4 needs ≥ 0.8.5).
   oMLX upgrades are an operator step. Re-run the endpoint check and smoke test after any alias move.
 - Single health view across all agents (D8), once there's more than one agent to view.
