@@ -183,18 +183,18 @@
 Unanswered research questions (from the concept handoff):
 - **Q-A2** Hermes install method and layout: what to back up, what the overlay covers. → T-HERMES-01 (resolved 2026-11-30: see agents/hermes/notes.md → Layout)
 - **Q-A4** Which Hermes version to pin first, and known bad releases. → T-HERMES-01 (resolved 2026-11-30: v0.23.5, floor ≥ v0.23.2)
-- **Q-A5** Hermes + Qwen via oMLX: tool-call reliability, context length, streaming, API quirks, and settings that stop token spinning and loops. → T-HERMES-06
+- **Q-A5** Hermes + Qwen via oMLX: tool-call reliability, context length, streaming, API quirks, and settings that stop token spinning and loops. → T-HERMES-06, T-PIPE-03 (answered by the research project 2026-11-29, received 2026-12-18: docs/research-answers.md; input, not settled)
 - **Q-A6** Which built-in monitoring and dashboard pieces are worth turning on. → T-HERMES-01 (resolved 2026-11-30: dashboard on loopback via SSH tunnel; the monitoring plugin and hermesd weren't found upstream)
-- **Q-B1** Lessons from OpenCode testing on the work Mac. → T-PIPE-01
-- **Q-B3** (detail) How results and exit status return from OpenCode to Hermes. → T-PIPE-02
-- **Q-B4** Qwen model, quant and context settings for OpenCode, and whether one model serves both agents well. → T-PIPE-01
-- **Q-B5** Guardrails that worked in practice: caps, loop detection, filesystem and network limits for `coder`. → T-PIPE-03
-- **Q-B6** GitHub credential for Hermes: fine-grained PAT, deploy key or GitHub App. → T-PIPE-04
-- **Q-B7** Can oMLX handle Hermes plus concurrent OpenCode tasks, or should tasks queue one at a time? → T-PIPE-03
+- **Q-B1** Lessons from OpenCode testing on the work Mac. → T-PIPE-01 (answered by the research project 2026-11-29, received 2026-12-18: docs/research-answers.md; input, not settled). Its "stay on 1.19.x" was weighed and declined: 2.6.4 kept (operator, 2026-12-18)
+- **Q-B3** (detail) How results and exit status return from OpenCode to Hermes. → T-PIPE-02 (answered by the research project 2026-11-29, received 2026-12-18: docs/research-answers.md; input, not settled)
+- **Q-B4** Qwen model, quant and context settings for OpenCode, and whether one model serves both agents well. → T-PIPE-01 (answered by the research project 2026-11-29, received 2026-12-18: docs/research-answers.md; input, not settled): `agora-main` for both, coder ≥48K context, thinking on
+- **Q-B5** Guardrails that worked in practice: caps, loop detection, filesystem and network limits for `coder`. → T-PIPE-03 (answered by the research project 2026-11-29, received 2026-12-18: docs/research-answers.md; input, not settled)
+- **Q-B6** GitHub credential for Hermes: fine-grained PAT, deploy key or GitHub App. → T-PIPE-04 (answered by the research project 2026-11-29, received 2026-12-18: docs/research-answers.md; input, not settled): fine-grained PAT, project repos only
+- **Q-B7** Can oMLX handle Hermes plus concurrent OpenCode tasks, or should tasks queue one at a time? → T-PIPE-03 (answered by the research project 2026-11-29, received 2026-12-18: docs/research-answers.md; input, not settled): queue one at a time for v1
   (2026-12-11: the MTP build only speeds up batch=1, a point for queueing. Measure under real Hermes + `coder`
   load: tok/s and the `MTP path activated … batch=N` / `accept=x/y` lines in the oMLX server log, which `hermes` can read.)
 - **Q-C1** Gateway now or later, and which one (not LiteLLM, D7). → accepted as "later" until a real need appears
-- **Q-C2** Name of the MLX monitoring tool alongside macmon. → record in CLAUDE.local.md when known
+- **Q-C2** Name of the MLX monitoring tool alongside macmon. → record in CLAUDE.local.md when known (resolved 2026-12-18: mlxtop; not installed on the LLM host yet)
 
 Project questions:
 - **O1** How Hermes starts OpenCode: `opencode serve` under `coder` vs SSH to `coder@localhost`. → T-PIPE-02

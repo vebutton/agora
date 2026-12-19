@@ -18,6 +18,14 @@ Chosen over 2.5.1 (the end of the 2.5 line). The 2.6 rework is mostly Desktop, w
 doesn't use; 2.6 has the `OPENCODE_DISABLE_AUTOUPDATE` switch and `opencode serve` fixes; the first
 upgrade becomes a small patch. Accepted risk: the line was one day old with four releases in 24 h.
 
+**Research-project advice weighed (received 2026-12-18), still 2.6.4:** its Q-B1 said "stay on 1.19.x: 2.0 runs
+tools via a shared background process that HN users say bypassed sandbox wrappers" **[community, 2026-11-29]**.
+Kept 2.6.4 because agora's boundary is the `coder` account, not a wrapper around OpenCode: the background
+server (seen above) runs as `coder` too, so Hermes's tokens stay out of reach either way. What the advice does
+undercut is any guard *inside* OpenCode (permission denies). Its own 1.x tests found edit-deny bypassed via bash,
+so those were never trusted anyway: the guards are outside (test hash, golden copy, Hermes re-runs the tests,
+D20). The 1.x line is also behind on fixes. Digest: `docs/research-answers.md`.
+
 ## Install as done (T-PIPE-01, 2026-12-18) **[tested]**
 - Release zip `opencode-darwin-arm64.zip` downloaded on the host as `coder` with curl. Its sha256 matched
   both `SHA256SUMS` and GitHub's asset digest. The zip holds one file, the `opencode` binary (Mach-O arm64,
@@ -51,6 +59,8 @@ upgrade becomes a small patch. Accepted risk: the line was one day old with four
   starts OpenCode, avoid commands that start the service, or stop it after.
 
 ## Open
-- Overlay (`opencode.json`, AGENTS.md rules, limits), provider = oMLX via `agora-main`: waits partly on
-  research-project Q-B1 / Q-B4. Turn off the 2.6 defaults above.
+- Overlay (`opencode.json`, AGENTS.md rules, limits): oMLX as the only provider via `agora-main`,
+  `disabled_providers: ["opencode"]`, key from a 600 file (vault → push-env), `small_model` thinking off,
+  `limit.context` ≥ 48K, thinking on; turn off the 2.6 defaults above. Then a run that confirms the local model
+  answered (a broken config fails open to a cloud model). Per `docs/research-answers.md` Q-B1/Q-B4.
 - Smoke test, `version.lock`-based verify, and how Hermes starts it (T-PIPE-02).

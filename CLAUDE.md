@@ -122,8 +122,9 @@ T-PIPE-04, once branch protection, a scoped token and trusted ticket authors are
    plist) or T-PIPE-01 (OpenCode under `coder`). The pipeline doesn't depend on T-HERMES-08.
 
 **Continuity reminders:**
-- Q-A2, Q-A4 and Q-A6 are resolved (2026-11-30). The rest of Q-A5 … Q-C2 were never answered by the research project.
-  They're open in TODO.md §3. Don't treat any of them as settled.
+- The research project's answers to Q-A5 … Q-C2 (dated 2026-11-29) only arrived on 2026-12-18: digest in
+  `docs/research-answers.md`. They're input, not decisions. Q-C2 resolved (mlxtop). OpenCode stays on 2.6.4 despite
+  its "stay on 1.19.x" advice (operator, 2026-12-18).
 - LiteLLM is ruled out as a gateway (D7). Don't propose it.
 - Never run `hermes doctor --fix` (drops config fields), and never `hermes update` (the marker refuses it;
   T-HERMES-08 does its own checkout). Always call Hermes by full path.
