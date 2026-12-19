@@ -76,6 +76,10 @@ no apply/verify tooling yet (D18: wait and see what Hermes's tooling and this ha
   `opencode models` lists only `omlx/agora-main`. Global policies beat project files, so a ticket repo can't
   re-enable a provider; but `coder` can edit its own global file → root-owned system copy proposed
   (`overlay/system-policies.json` → `/Library/Application Support/opencode/opencode.json`, operator step).
+  **Installed 2026-12-18** by the operator: root:wheel, 644 (dir 755); `coder` gets Permission denied writing it.
+  `opencode debug config` lists it as a source; `opencode models` still only `omlx/agora-main`; no log warnings.
+  Not proven: that it wins over a `coder`-edited global file. Without other credentials there's no second provider
+  to show up, so that test can't tell the difference yet. The docs' precedence table says system outranks global.
 - **Run check:** `opencode run --standalone "…" </dev/null` → `pong`, exit 0; session stored `providerID: omlx`,
   footer `build · agora-main`; global AGENTS.md loaded; no service left running.
 - **`opencode run` needs stdin closed** when nothing is piped in: over SSH without `</dev/null` it waited the
@@ -88,7 +92,6 @@ no apply/verify tooling yet (D18: wait and see what Hermes's tooling and this ha
   layers are confirmed loaded; leave it at that unless the TUI shows otherwise.
 
 ## Open
-- Root-owned system policies (operator step), then re-check `opencode models`.
 - AGENTS.md rules are a first cut; T-PIPE-03 adds caps and stuck detection, T-PIPE-02 the task-file contract.
 - Permissions for unattended runs (what `build` may do without asking) → T-PIPE-02/03.
 - Smoke test, `version.lock`-based verify, and how Hermes starts it (T-PIPE-02).
