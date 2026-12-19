@@ -110,17 +110,18 @@ Date: 2026-11-30
 > Forward-looking operating context only. Archaeology lives in `docs/session-state.md`.
 > Task state lives in `TODO.md`.
 
-**Last (2026-12-16):** T-HERMES-07 (smoke test) and T-HERMES-12 (browser UI) closed. Toolsets and 40 bundled
-plugins trimmed via the overlay. Webapp always on at `https://<studio>:8443` (tailscale serve, password sign-in);
-deprecated dashboard on demand via `scripts/hermes-dashboard.sh`. Decision recorded: allow Python unattended at
-T-PIPE-04, once branch protection, a scoped token and trusted ticket authors are in place.
+**Last (2026-12-18):** T-PIPE-01 closed (PR #9, merged at session close). `coder` account created with the new
+global `macos-service-account` skill (13/13). OpenCode v2.6.4 pinned (binary sha256), self-update locked, overlay:
+oMLX the only provider via user + root-owned system policies, thinking on, global AGENTS.md. Smoke test 10/10,
+`agents/opencode/verify.sh` 17/17. Research answers Q-A5 … Q-C2 finally arrived: `docs/research-answers.md`.
 
 **Next session — pick up here:**
-1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md and `agents/hermes/notes.md`. PR #8 was merged at
-   session close → branch from `main`. Run `verify` and the endpoint check first.
-2. Ask the operator for impressions of the Webapp and dashboard (they planned to explore after this session).
-3. Operator picks next: T-HERMES-08 (upgrade routine; must also rebuild the Webapp bundle + Node path in the
-   plist) or T-PIPE-01 (OpenCode under `coder`). The pipeline doesn't depend on T-HERMES-08.
+1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md, `agents/opencode/notes.md`. PR #9 merged → branch
+   from `main`. Run Hermes `verify`, the endpoint check and `agents/opencode/verify.sh` first.
+2. Operator picks next: T-PIPE-02 (how Hermes starts OpenCode: `opencode serve` LaunchDaemon vs SSH to
+   `coder@localhost`) or T-HERMES-08 (upgrade routine). Webapp/dashboard impressions still not collected.
+3. For T-PIPE-02: `opencode run` needs `</dev/null`; several commands start a background server
+   (`--standalone` avoids it); the smoke test's referee steps are the template for D20.
 
 **Continuity reminders:**
 - The research project's answers to Q-A5 … Q-C2 (dated 2026-11-29) only arrived on 2026-12-18: digest in
@@ -138,6 +139,10 @@ T-PIPE-04, once branch protection, a scoped token and trusted ticket authors are
 - Never click the Webapp's "Update available" (its own git-fetch check; the marker refuses it anyway).
 - `code_execution` stays enabled (operator decision; notes.md → "Scripting to keep context small").
 - Open small decision: `security-guidance` plugin (off), revisit at T-PIPE-02.
+- OpenCode: never run `opencode upgrade`; call it by full path (`~coder/.local/opt/opencode/v2.6.4/opencode`).
+  `coder` reuses Hermes's oMLX key for now (separate keys: TODO Unscheduled). Unattended runs (`--auto`) have
+  default allow-all permissions until T-PIPE-03.
+- New accounts: use the global `macos-service-account` skill (Claude writes admin commands, never runs sudo).
 
 **Session continuity:** Next session is a cold start. Re-read CLAUDE.md before doing
 anything. Sessions are never re-entered. End-of-session updates cover three layers: this

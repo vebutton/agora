@@ -152,3 +152,42 @@ replaces it), so the operator chose Webapp always on + dashboard on demand.
 
 **Ruled out / changed:** a dashboard LaunchDaemon (deprecated upstream); binding the Webapp to the tailnet IP
 (boot-order and firewall risk); `0.0.0.0` (LAN exposure); a narrow `execute_code` allowlist (doesn't exist).
+
+## 2026-12-18 — Session 4: coder account, OpenCode install, overlay, smoke test, verify
+
+**Closed:** T-PIPE-01 (PR #9). Q-C2 resolved (mlxtop). Research answers for Q-A5 … Q-B7 received and recorded as input.
+
+**Atlas overview:** a v2 refresh was written and then reverted by the operator ("dire"). Don't touch
+`.atlas/overview.md` until the atlas-overview skill is corrected.
+
+**Account skill:** built global skill `~/.claude/skills/macos-service-account/` (generic: works on any Mac, inputs for
+host/key/alias). Audit mode tested on `hermes` (13/13 after fixing `IsHidden` parsing: dscl prints it as
+`dsAttrTypeNative:IsHidden`). Safety rule: only add to `com.apple.access_ssh` if the group exists, since adding creates
+it and locks out other SSH users. The operator plans to copy it to another Mac for a separate project.
+
+**`coder`:** first key made with `!` had no passphrase (the in-session prompt isn't interactive); the operator remade it
+in a terminal. Admin block run by the operator; verify 13/13; Xcode 27.3 / Swift 6.4.4 work as `coder`.
+
+**OpenCode version:** repo moved to `anomalyco/opencode`. 2.6.0 (Desktop rework) landed the day before with 3 patches in
+24 h. Recommended 2.5.1; the operator chose 2.6.4 after a pros/cons. Advisories: four high/critical, all server/web UI.
+
+**Install:** release zip, sha256 cross-checked, signed; versioned dir + symlink. Updater source read: default policy
+`notify`; skipped by env or `"update": "disable"`; can only install via recognised methods, which our path isn't.
+Surprise: `service status` and `models` start a background server (stopped each time).
+
+**Research answers:** the full 2026-11-29 response plus a 2026-12-18 update arrived via another assistant. Digest in
+`docs/research-answers.md`. Weighed its "stay on 1.19.x" (community report about sandbox wrappers); kept 2.6.4 because
+the account is the boundary. Recorded Q-B4: `agora-main` for both agents, ≥48K, thinking on.
+
+**Overlay:** 2.x schema differs from the 1.x the research assumed (`providers`, `settings.apiKey`, `policies`,
+`agents.title.model`). Key via push-env to `~/.config/agora/omlx.env` + `.zshenv` export (`{file:}` would read the
+`KEY=` line). Tested: reasoning in `reasoning_content`; `chat_template_kwargs.enable_thinking=false` disables it.
+Policies deny all providers but `omlx`, integrations, web search, pairing. Operator installed the root-owned system copy.
+`opencode run` hung 300 s until stdin was closed.
+
+**Smoke + verify:** Swift Roman-numeral fixture; 10/10, 14 s. Verify 17/17; its first run caught a stale `config=` path
+in `version.lock` (fixed).
+
+**Ruled out / deferred:** OpenCode 1.19.x; 2.5.1; root-owned install dir (costs a sudo step per upgrade); separate oMLX
+key now (TODO Unscheduled); copying `shared/access` docs to the other project (copy the skill instead).
+
