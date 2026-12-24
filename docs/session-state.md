@@ -191,3 +191,12 @@ in `version.lock` (fixed).
 **Ruled out / deferred:** OpenCode 1.19.x; 2.5.1; root-owned install dir (costs a sudo step per upgrade); separate oMLX
 key now (TODO Unscheduled); copying `shared/access` docs to the other project (copy the skill instead).
 
+## 2026-12-23 — Session 4 close-out
+
+**Atlas overview:** the corrected skill (v3.0) ran twice: intent block copied verbatim, framing reconciled with the
+operator's intent (Hermes as coding orchestrator, software factory), then tenses fixed for the new "built vs planned"
+rule. The earlier "don't touch `.atlas/overview.md`" note above no longer applies.
+
+**Decisions (operator):** T-PIPE-02 is the next task, ahead of T-HERMES-08. UPS/KVM is out of scope (another
+assistant handles it; O9 closed); agora only needs its services to restart on their own after a reboot, now part of
+T-PIPE-02's done-when.

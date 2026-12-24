@@ -167,7 +167,10 @@
   new SHA in the checkout and rebuild the env ourselves; find out what `hermes update` runs after the pull.
 
 ### PIPE
-- **T-PIPE-02:** resolves O1. Also settle how Hermes reads the coder's branch to re-run tests (D20).
+- **T-PIPE-02:** **next task** (operator 2026-12-23, ahead of T-HERMES-08). Resolves O1. Also settle how Hermes reads the
+  coder's branch to re-run tests (D20). Done-when includes: whatever starts OpenCode comes back by itself after a
+  restart/reboot with nobody logged in (same bar as the Hermes gateway, T-HERMES-04), and Hermes's own scheduled
+  work resumes. Revisit the `security-guidance` plugin decision here.
 - **T-PIPE-04:** depends on Q-B6 (GitHub credential type). Push guard checked in the v1.0.0 source
   2026-12-16 (notes.md → "Unattended remote-write guard"): a Plane-triggered turn can push a feature
   branch and run `gh pr create`. Use those; avoid `gh api` writes. Still to check: whether the bundled
@@ -209,7 +212,7 @@ Project questions:
 - **O3** How far behind latest is acceptable before a catch-up upgrade. Low priority given D10/D12. → accepted risk for now
 - **O5** Exact watch schedule and alert wording. → T-HERMES-10
 - **O6** Backup target and retention for agent homes beyond the pre-upgrade snapshot. → T-HERMES-08
-- **O9** Are the UPS and KVM (for the post-reboot FileVault unlock) in place? Expected the week of 2026-12-11; unconfirmed as of 2026-12-18. → ask the operator at next session start
+- [x] **O9** Are the UPS and KVM (for the post-reboot FileVault unlock) in place? (resolved 2026-12-23: out of agora's scope, handled by another assistant; agora's bar is only that its services come back after a restart/reboot, see T-PIPE-02)
 
 ## 4. Standing operations
 Recurring work: no IDs, no checkboxes, tracked by last-run date.

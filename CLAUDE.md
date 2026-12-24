@@ -90,7 +90,7 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
   and Discord. Together with Track 1's practice upgrade and rollback, this completes the v1
   definition of done.
 - **Status:** In progress. T-PIPE-01 done (2026-12-18): `coder` account, OpenCode v2.6.4 pinned and update-locked,
-  oMLX-only overlay, smoke test and verify pass. Next: T-PIPE-02 (how Hermes starts OpenCode).
+  oMLX-only overlay, smoke test and verify pass. Next: T-PIPE-02 (how Hermes starts OpenCode), chosen 2026-12-23.
 - **Depends on:** Track 1. It may build on the Hermes install, but Track 1 must not be built
   to depend on anything here.
 
@@ -118,10 +118,10 @@ oMLX the only provider via user + root-owned system policies, thinking on, globa
 **Next session — pick up here:**
 1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md, `agents/opencode/notes.md`. Work continues on
    `chore/state-2026-12-18` (state-only, no PR) unless it's been merged. Run Hermes `verify`, the endpoint check and
-   `agents/opencode/verify.sh` first, then the **overdue** weekly release check (last 2026-12-11), and ask whether
-   UPS/KVM are in place (TODO O9).
-2. Operator picks next: T-PIPE-02 (how Hermes starts OpenCode: `opencode serve` LaunchDaemon vs SSH to
-   `coder@localhost`) or T-HERMES-08 (upgrade routine). Webapp/dashboard impressions still not collected.
+   `agents/opencode/verify.sh` first, then the **overdue** weekly release check (last 2026-12-11).
+2. **Next task: T-PIPE-02** (operator 2026-12-23, ahead of T-HERMES-08): how Hermes starts OpenCode (`opencode serve`
+   LaunchDaemon vs SSH to `coder@localhost`). It must come back by itself after a reboot with nobody logged in.
+   Webapp/dashboard impressions still not collected.
 3. For T-PIPE-02: `opencode run` needs `</dev/null`; several commands start a background server
    (`--standalone` avoids it); the smoke test's referee steps are the template for D20.
 
@@ -135,9 +135,8 @@ oMLX the only provider via user + root-owned system policies, thinking on, globa
 - Agent accounts follow `shared/access/macos-service-accounts.md` (incl. `com.apple.access_ssh`).
 - `agora-main` moved to the MTP build (2026-12-11). Its +45% holds for single requests only. Logs:
   `agents/hermes/notes.md` → "oMLX observations". Qwen4 waits for oMLX 0.8.6 (TODO.md Unscheduled).
-- After a reboot the LLM host waits for a FileVault unlock. Not a major constraint: the operator is
-  covering it with UPS, KVM and Tailscale (expected the week of 2026-12-11; **unconfirmed** as of 2026-12-18,
-  ask: TODO O9).
+- After a reboot the LLM host waits for a FileVault unlock. UPS/KVM is another assistant's job, not agora's
+  (operator 2026-12-23). agora's bar: every service it runs restarts on its own after a restart/reboot.
 - The repo is **public**: host-specific overlay values go in gitignored `overlay/config.local.yaml`.
 - Never click the Webapp's "Update available" (its own git-fetch check; the marker refuses it anyway).
 - `code_execution` stays enabled (operator decision; notes.md → "Scripting to keep context small").
