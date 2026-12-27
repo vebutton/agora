@@ -471,6 +471,8 @@ def cmd_rollback(_: argparse.Namespace) -> int:
 
 
 def cmd_status(_: argparse.Namespace) -> int:
+    held = out('[ -e "$HOME/$1" ] && echo yes || echo no', ov.GATEWAY_HOLD)
+    print(f"gateway hold file (~/{ov.GATEWAY_HOLD}): {held}; gateway pid: {gateway_pid() or 'none'}")
     st = load_state()
     print(json.dumps({k: v for k, v in st.items() if k != "history"}, indent=2))
     print("history:", ", ".join(f"{n}@{t[11:19]}" for n, t in st.get("history", [])))

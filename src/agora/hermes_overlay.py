@@ -293,6 +293,9 @@ def daemon_problems(*, process: bool = True) -> list[str]:
         problems.append(f"DAEMON   ~/{NODE_LINK} is missing or has no bin/node")
     if not process:
         return problems
+    if ssh('[ -e "$HOME/$1" ] && echo held || true', GATEWAY_HOLD).strip() == "held":
+        problems.append(f"DAEMON   ~/{GATEWAY_HOLD} exists: the launch wrapper keeps the gateway down, also after a "
+                        "reboot (an unfinished upgrade? `agora.hermes_upgrade status`; remove it to start)")
     ppids = ssh('ps -o ppid=,command= -U "$(id -u)" | grep -F "gateway run" | grep -v grep | '
                 'awk "{print \\$1}" || true').split()
     if not ppids:
