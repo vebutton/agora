@@ -195,9 +195,9 @@ def host_plugins() -> list[dict]:
     return json.loads(ssh('"$1" plugins list --json 2>/dev/null', HERMES_BIN))
 
 
-def read_lock() -> dict[str, str]:
+def read_lock(path: Path = VERSION_LOCK) -> dict[str, str]:
     lock = {}
-    for line in VERSION_LOCK.read_text().splitlines():
+    for line in path.read_text().splitlines():
         if line and not line.startswith("#") and "=" in line:
             k, v = line.split("=", 1)
             lock[k.strip()] = v.strip()
@@ -365,6 +365,79 @@ def needs_review(problem: str) -> bool:
                                                     or " is new " in problem or " is gone" in problem)
 
 
+MACHINES = AGENT_DIR / "overlay" / "machines.yaml"
+REGISTRY_REMOTE = ".hermes/gateway-connections.json"
+OPENCODE_LOCK = REPO / "agents" / "opencode" / "version.lock"
+REGISTRY_FIELDS = ("kind", "user", "host", "keyPath", "agentExec")
+
+MACHINE_SCRIPT = r'''key=$1 bin=$2
+echo "@@registry"; cat "$HOME/.hermes/gateway-connections.json" 2>/dev/null || true
+printf '\n@@key\n'; if [ -f "$key" ]; then stat -f %Lp "$key"; ssh-keygen -lf "$key" | awk '{print $2}'; fi
+printf '\n@@hostkey\n'; ssh-keygen -F localhost -l -f "$HOME/.ssh/known_hosts" 2>/dev/null | awk '/ED25519/ {print $3}'
+printf '\n@@hop\n'
+ssh -n -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 -i "$key" \
+  coder@localhost "id -un; $bin --version </dev/null" 2>&1 || echo "exit $?"
+'''
+
+
+def parse_sections(out: str) -> dict[str, str]:
+    """Split '@@name' sections of a remote script's output."""
+    sections: dict[str, list[str]] = {}
+    current = None
+    for line in out.splitlines():
+        if line.startswith("@@"):
+            current = line[2:].strip()
+            sections[current] = []
+        elif current is not None:
+            sections[current].append(line)
+    return {k: "\n".join(v).strip() for k, v in sections.items()}
+
+
+def machine_problems_from(name: str, want: dict, sections: dict[str, str], opencode_version: str) -> list[str]:
+    """Checks 1-3 and 5 for one machine (T-PIPE-02), from MACHINE_SCRIPT's output. Pure, for tests."""
+    problems = []
+    try:
+        entries = json.loads(sections.get("registry") or "{}").get("connections") or []
+    except json.JSONDecodeError:
+        entries = None
+        problems.append(f"MACHINE  ~/{REGISTRY_REMOTE} is not valid JSON")
+    if entries is not None:
+        entry = next((e for e in entries if isinstance(e, dict) and e.get("id") == name), None)
+        if entry is None:
+            problems.append(f"MACHINE  {name} is not in ~/{REGISTRY_REMOTE} (hermes machines add …)")
+        else:
+            for field in REGISTRY_FIELDS:
+                if entry.get(field) != want[field]:
+                    problems.append(f"MACHINE  {name}.{field} is {entry.get(field)!r}, expected {want[field]!r}")
+    key = (sections.get("key") or "").split()
+    if not key:
+        problems.append(f"MACHINE  {name} key {want['keyPath']} is missing")
+    else:
+        if key[0] != "600":
+            problems.append(f"MACHINE  {name} key mode is {key[0]}, expected 600")
+        if len(key) < 2 or key[1] != want["key_fingerprint"]:
+            problems.append(f"MACHINE  {name} key fingerprint differs from overlay/machines.yaml")
+    if sections.get("hostkey") != want["host_key_fingerprint"]:
+        problems.append(f"MACHINE  {name}: localhost ED25519 host key in known_hosts is "
+                        f"{sections.get('hostkey') or 'missing'}, expected {want['host_key_fingerprint']}")
+    hop = (sections.get("hop") or "").splitlines()
+    expected_hop = [want["user"], f"opencode {opencode_version}"]
+    if hop != expected_hop:
+        problems.append(f"MACHINE  {name} hop as {want['user']}@{want['host']} returned {' | '.join(hop) or 'nothing'!r}, "
+                        f"expected {' | '.join(expected_hop)!r}")
+    return problems
+
+
+def machine_problems() -> list[str]:
+    machines = load_plain(MACHINES)
+    opencode_version = read_lock(OPENCODE_LOCK)["version"]
+    problems = []
+    for name, want in machines.items():
+        out = ssh(MACHINE_SCRIPT, want["keyPath"], want["opencode"])
+        problems += machine_problems_from(name, want, parse_sections(out), opencode_version)
+    return problems
+
+
 def verify_problems(expected_commit: str | None = None, *, daemon: bool = True) -> list[str]:
     """Everything verify checks. expected_commit defaults to version.lock's (an upgrade passes its target).
     daemon=False skips the gateway-process check (an upgrade verifies while the gateway is held)."""
@@ -389,6 +462,7 @@ def verify_problems(expected_commit: str | None = None, *, daemon: bool = True) 
     problems += [f"FILE     ~/{remote} differs from overlay/{name}" for name, remote, _c, _w in file_changes()]
     problems += marker_problems()
     problems += daemon_problems(process=daemon)
+    problems += machine_problems()
     return problems
 
 
@@ -400,7 +474,7 @@ def cmd_verify(_: argparse.Namespace) -> int:
         print(f"FAIL: {len(problems)} problem(s).")
         return 1
     print(f"OK: Hermes {lock['version']} @ {lock['commit'][:12]}, overlay matches, "
-          "no unlisted skills or plugins, daemon installed and running.")
+          "no unlisted skills or plugins, daemon installed and running, SSH machines as recorded.")
     return 0
 
 

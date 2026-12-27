@@ -215,6 +215,9 @@ sequence). Never `hermes update`: the marker refuses it and it can't target a pi
   Machine SSH: `BatchMode=yes`, `StrictHostKeyChecking=accept-new`, no file sync, no env forwarding (so the key has no
   passphrase, and `OPENCODE_DISABLE_AUTOUPDATE=1` goes in the command).
 - Over non-interactive SSH, `coder`'s PATH is `/usr/bin:/bin:/usr/sbin:/sbin`: call OpenCode by full path.
+- **Checked by verify** (2026-12-27): expected values in `overlay/machines.yaml`. Hermes's `verify` covers the registry
+  entry, the key, the pinned host key and a live hop that runs OpenCode's symlink; OpenCode's `verify.sh` covers the
+  `authorized_keys` line. Verify reports drift, it never repairs it.
 - **Webapp quirk (upstream):** machines and remote gateways share one registry, so every open Webapp tab dials `coder-local`
   as a secondary gateway every 3–4 s (`apps/desktop/src/store/gateway.ts`), logging "Gateway relay socket to coder-local
   refused before dialing: Hermes is not installed on the remote host". That error doesn't park the retry. Each attempt is a

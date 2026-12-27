@@ -1,0 +1,19 @@
+# Hermes SSH machines (v1.1 `hermes machines`), checked by `agora.hermes_overlay verify` and agents/opencode/verify.sh.
+# Public values only: the private key never leaves ~hermes/.ssh. Set up by hand in T-PIPE-02 (notes.md →
+# "SSH machine coder-local"); verify reports drift, it doesn't repair.
+coder-local:
+  # The entry in ~hermes/.hermes/gateway-connections.json
+  kind: ssh
+  user: coder
+  host: localhost
+  keyPath: /Users/hermes/.ssh/coder-local-ed25519
+  agentExec: true
+  # Hermes's key for it (no passphrase: machine SSH runs BatchMode)
+  key_fingerprint: 'SHA256:/G0MsLGG12/czTcyak0nXSmswZmbyuW06Yi2jpglZRc'
+  public_key: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILnfC5AF2g8l/HGYeKPCG4QOYcxO1mawS/Aqrhe7099b hermes@coder-local'
+  # The line's options in ~coder/.ssh/authorized_keys (exactly one line for this key)
+  authorized_keys_options: 'from="127.0.0.1,::1",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-user-rc'
+  # localhost's ED25519 host key as pinned in ~hermes/.ssh/known_hosts
+  host_key_fingerprint: 'SHA256:akW+J6qJX3nRhXFGr053zLtLeMxDmYnmkDsXizvGgns'
+  # What the skill calls on coder (agents/opencode/version.lock → symlink)
+  opencode: /Users/coder/.local/bin/opencode

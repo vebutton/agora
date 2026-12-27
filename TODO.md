@@ -140,6 +140,10 @@
     other writes and would hobble Hermes; the application's code only lives on `coder`, and only the referee-tested SHA
     is pushed. Hermes-written code is monitored, not blocked: provenance (who wrote each changed file) is a metric
     (T-PIPE-05). Revisit `coder-local` deny rules only if Hermes coding on `coder` shows up in practice.
+    **(3) verify (done 2026-12-27):** expected values in `agents/hermes/overlay/machines.yaml` (public only).
+    `agora.hermes_overlay verify`: registry entry fields, key mode 600 + fingerprint, localhost ED25519 host key in
+    `known_hosts`, live hop (`id -un` = coder, `~coder/.local/bin/opencode --version` = OpenCode pin, StrictHostKeyChecking=yes).
+    `agents/opencode/verify.sh`: exactly one `authorized_keys` line for Hermes's key, with the recorded options (18 checks).
   - 2026-12-26 (earlier): **waiting on research.** Operator: use Hermes's own mechanism for driving coding agents rather than a
     custom one (an SSH dispatcher was proposed and rejected); LaunchDaemon effort is not a factor. Hermes ships an optional
     `opencode` skill (terminal/process tools, `--attach`) that assumes same-account execution. Brief for Sage
