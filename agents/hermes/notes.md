@@ -206,6 +206,21 @@ sequence). Never `hermes update`: the marker refuses it and it can't target a pi
   true). Plugin update *checks* stay on (`auto_update_check_hours: 24`, operator 2026-12-26). Never click the Webapp's
   "Update available".
 
+## SSH machine `coder-local` (T-PIPE-02, 2026-12-27) **[upstream: source + tested]**
+- Registry: `~/.hermes/gateway-connections.json` (600), entry `coder-local` (`kind: ssh`, `user: coder`, `host: localhost`,
+  `keyPath`, `agentExec: true`). CLI: `hermes machines list|test|allow|deny|rm`. Webapp: Settings → Gateways → "Saved
+  connections". Not in the dashboard. Hard off switch: the `hermes@coder-local` line in `~coder/.ssh/authorized_keys`.
+- `device="<id>"` (`tools/user_device/dispatch.py`) needs no session route, and the `device` parameter is added whenever an
+  enabled machine exists (`tools/user_device/schema.py`), whatever the session type. Tested from chat and a gateway cron job.
+  Machine SSH: `BatchMode=yes`, `StrictHostKeyChecking=accept-new`, no file sync, no env forwarding (so the key has no
+  passphrase, and `OPENCODE_DISABLE_AUTOUPDATE=1` goes in the command).
+- Over non-interactive SSH, `coder`'s PATH is `/usr/bin:/bin:/usr/sbin:/sbin`: call OpenCode by full path.
+- **Webapp quirk (upstream):** machines and remote gateways share one registry, so every open Webapp tab dials `coder-local`
+  as a secondary gateway every 3–4 s (`apps/desktop/src/store/gateway.ts`), logging "Gateway relay socket to coder-local
+  refused before dialing: Hermes is not installed on the remote host". That error doesn't park the retry. Each attempt is a
+  no-op SSH login as `coder`. Stops when no Webapp tab is open (tested 2026-12-27). Harmless to `device=`; the Gateways
+  page shows it as connecting/offline. Don't use that page's Connect or Remote updates on it.
+
 ## Service on macOS (affects T-HERMES-04)
 - `hermes gateway install` makes a per-user **LaunchAgent** (`ai.hermes.gateway`), so it
   doesn't start without a login. Upstream documents **no LaunchDaemon or system mode on macOS**

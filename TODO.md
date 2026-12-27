@@ -124,6 +124,14 @@
   - 2026-12-26: research answer received (digest `docs/research-answers.md` → "T-PIPE-02 follow-up"): **option C**,
     Hermes v1.1's own SSH machines (`hermes machines add coder-local coder@localhost`), OpenCode run as `coder` per call,
     referee as `coder`, Hermes fetches the branch over git+SSH and pushes the tested SHA. Needs Hermes ≥ v1.1 (done).
+  - 2026-12-27: **wiring done, main risk retired.** Hermes key `~hermes/.ssh/coder-local-ed25519` (no passphrase: machine SSH
+    runs `BatchMode`), restricted line in `coder`'s `authorized_keys` (`from=127.0.0.1,::1`, no forwarding, `no-user-rc`),
+    localhost host key pinned (matches the tailnet fingerprint), `hermes machines add coder-local … --key …` `[agent:on]`.
+    Tested: chat and a gateway cron job run `device="coder-local"` as `coder` and plain calls as `hermes`; `opencode run
+    --standalone --auto --archived --format json` over Hermes's key exits 0 with a `sessionID`. Details: notes.md →
+    "SSH machine coder-local". **Held by operator for later:** local 2.x `opencode` skill, `approvals.tools` narrow deny
+    rules, verify checks for the machine/key/authorized_keys. Then: git remote to `coder`'s repo, end-to-end with the
+    smoke fixture driven by Hermes, reboot test.
   - 2026-12-26 (earlier): **waiting on research.** Operator: use Hermes's own mechanism for driving coding agents rather than a
     custom one (an SSH dispatcher was proposed and rejected); LaunchDaemon effort is not a factor. Hermes ships an optional
     `opencode` skill (terminal/process tools, `--attach`) that assumes same-account execution. Brief for Sage
