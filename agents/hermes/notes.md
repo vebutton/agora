@@ -198,8 +198,9 @@ sequence). Never `hermes update`: the marker refuses it and it can't target a pi
   Config schema 57 → 61, "no new settings to configure"; overlay unchanged by the migration; bundled
   `google-workspace` skill removed upstream. Terminal tool no longer sees `.env` secrets (checked: `OMLX_API_KEY` is
   empty inside Hermes's terminal). Rollback not yet exercised (T-HERMES-09).
-- Updates run only when asked; overlay keeps `updates.check: false`, `plugins.auto_apply: false` (v1.1 default is
-  true), `plugins.auto_update_check_hours: 0`. Never click the Webapp's "Update available".
+- Updates run only when asked; overlay keeps `updates.check: false` and `plugins.auto_apply: false` (v1.1 default is
+  true). Plugin update *checks* stay on (`auto_update_check_hours: 24`, operator 2026-12-26). Never click the Webapp's
+  "Update available".
 
 ## Service on macOS (affects T-HERMES-04)
 - `hermes gateway install` makes a per-user **LaunchAgent** (`ai.hermes.gateway`), so it
