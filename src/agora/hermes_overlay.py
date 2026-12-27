@@ -43,7 +43,11 @@ REMOTE_CONFIG = ".hermes/config.yaml"  # relative to the hermes account's home
 KEEP_BACKUPS = 5
 
 # Whole files the overlay owns: overlay file -> path under the hermes home (written mode 600).
-MANAGED_FILES = {"SOUL.md": ".hermes/SOUL.md"}
+MANAGED_FILES = {
+    "SOUL.md": ".hermes/SOUL.md",
+    # agora's own skill for driving OpenCode on coder-local (T-PIPE-02); a name upstream doesn't use.
+    "skills/agora-opencode/SKILL.md": ".hermes/skills/autonomous-ai-agents/agora-opencode/SKILL.md",
+}
 
 # Root-owned marker that makes every Hermes update path refuse (CLI, dashboard, /update in chat).
 # Created by the operator (admin step); the agent can't remove it. See notes.md.
@@ -245,6 +249,7 @@ echo "written; backup: ~/$1.agora-bak-$stamp"
 FILE_SCRIPT = r'''set -eu
 f="$HOME/$1"
 umask 077
+mkdir -p "$(dirname "$f")"
 tmp="$f.agora-tmp.$$"
 trap 'rm -f "$tmp"' EXIT
 cat > "$tmp"

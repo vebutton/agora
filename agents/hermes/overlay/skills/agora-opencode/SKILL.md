@@ -1,0 +1,99 @@
+---
+name: agora-opencode
+description: "Hand coding work to OpenCode on the coder-local machine: start, resume and report a run."
+version: 0.1.0
+author: agora
+license: MIT
+platforms: [macos]
+metadata:
+  hermes:
+    tags: [Coding-Agent, OpenCode, Delegation]
+    related_skills: [github, requesting-code-review]
+---
+
+# OpenCode on coder-local
+
+Coding work for a ticket goes to **OpenCode**, which runs as the `coder` account on the machine `coder-local`.
+You plan, hand over, check and report. OpenCode writes the code. A referee re-runs the tests on the exact commit
+afterwards and records who wrote each changed file, so a task you code yourself shows up as not done by OpenCode.
+
+## Rules
+
+1. Every command for a task runs with `device="coder-local"`. Never build, test or run the application's code
+   without it: your own account holds tokens that model-written code must never reach.
+2. One task at a time, one git worktree per task. Never share a worktree between tasks.
+3. Always call OpenCode by its full path, `/Users/coder/.local/bin/opencode`. The PATH over SSH does not include it.
+4. Always run it in the background (`background=true, notify_on_complete=true`) with the redirections below. A
+   foreground call is cut off after 180 seconds; OpenCode runs take longer.
+5. Never use the interactive TUI, `opencode serve`, `--server` or `--attach`. Only `opencode run --standalone`.
+6. A run that exits non-zero, times out, or leaves no new commit is a failure. Report it as one; never as done.
+
+## Layout on coder-local (provisional until the git step is settled)
+
+| What | Where |
+|---|---|
+| Repository clones | `~/work/repos/<repo>` |
+| Task worktree | `~/work/tasks/<task>` on branch `task/<task>` |
+| Run files | `~/work/runs/<task>/<n>.prompt.md`, `<n>.jsonl` (output), `<n>.err`, `<n>.rc` (exit code) |
+
+`<task>` is the ticket id (for example `VOL-12`). `<n>` counts runs for that task: 1, 2, 3...
+
+## Procedure
+
+**0. Check OpenCode is ready** (once per session):
+
+```
+terminal(device="coder-local", command="/Users/coder/.local/bin/opencode --version </dev/null")
+```
+
+**1. Create the worktree** (first run of a task only):
+
+```
+terminal(device="coder-local", command="cd ~/work/repos/<repo> && git fetch -q origin && git worktree add -b task/<task> ~/work/tasks/<task> origin/main && mkdir -p ~/work/runs/<task>")
+```
+
+Record the base commit: `git -C ~/work/tasks/<task> rev-parse HEAD`.
+
+**2. Write the prompt to a file** (`write_file` with `device="coder-local"`), path
+`~/work/runs/<task>/<n>.prompt.md`. Include: the ticket's goal and acceptance criteria, which files or areas are in
+scope, the test command that must pass, and "commit your work on the current branch with a clear message; do not
+push". Writing it to a file avoids quoting problems in the shell command.
+
+**3. Start the run in the background:**
+
+```
+terminal(device="coder-local", background=true, notify_on_complete=true,
+  command="cd ~/work/tasks/<task> && OPENCODE_DISABLE_AUTOUPDATE=1 timeout 900 /Users/coder/.local/bin/opencode run --standalone --auto --format json --title <task>-<n> -f ~/work/runs/<task>/<n>.prompt.md 'Do the task in the attached file.' </dev/null > ~/work/runs/<task>/<n>.jsonl 2> ~/work/runs/<task>/<n>.err; echo $? > ~/work/runs/<task>/<n>.rc")
+```
+
+For a follow-up on the same task (fixes after a failed check, review comments), add `--session <session id>` so
+OpenCode continues the same conversation. Get the id from step 5 of the earlier run.
+
+Optional first pass for a large or unclear ticket: the same command with `--agent plan` asks OpenCode for a plan
+without editing files. Read it, adjust the prompt, then run without `--agent plan`.
+
+**4. Wait for it to finish.** Use `process(action="wait", timeout=180)` repeatedly until it exits. Between waits
+you may report progress from the tail of the `.jsonl` file. If your process handle is lost (for example after a
+restart), the run files on coder-local still hold the result: the `.rc` file appears when the run ends.
+
+If a run looks stuck, read the last lines of `<n>.jsonl` and `<n>.err` before killing anything. Exit code 124 means
+the 900-second limit was reached.
+
+**5. Collect the result:**
+
+```
+terminal(device="coder-local", command="cd ~/work/runs/<task> && cat <n>.rc && grep -o '\"sessionID\":\"[^\"]*\"' <n>.jsonl | head -1 && tail -c 2000 <n>.err; cd ~/work/tasks/<task> && git log --oneline <base>..HEAD && git status --porcelain")
+```
+
+**6. Record and report.** On the ticket (and its Discord thread), record: run number, OpenCode session id, exit code,
+the new commit SHA (`git rev-parse HEAD` in the worktree) and the commit list. Report concrete outcomes: files
+changed, whether OpenCode says the tests passed, anything left undone. The referee's result decides whether the task
+is done, not OpenCode's own claim.
+
+## Pitfalls
+
+- `opencode run` hangs on an open stdin; keep `</dev/null`.
+- It takes its project from the current directory; keep the `cd` into the worktree.
+- It can wait forever on a background job it started; `timeout 900` ends the run.
+- Without `--standalone` it starts a shared background server; never leave one running.
+- Nothing from your environment reaches coder-local; put anything OpenCode needs in the prompt file.

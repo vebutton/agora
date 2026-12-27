@@ -218,6 +218,12 @@ sequence). Never `hermes update`: the marker refuses it and it can't target a pi
 - **Checked by verify** (2026-12-27): expected values in `overlay/machines.yaml`. Hermes's `verify` covers the registry
   entry, the key, the pinned host key and a live hop that runs OpenCode's symlink; OpenCode's `verify.sh` covers the
   `authorized_keys` line. Verify reports drift, it never repairs it.
+- **Skill `agora-opencode`** (ours, overlay-managed) replaces upstream's optional `opencode` skill (v1.2.0), which targets
+  OpenCode 1.x on the same account. Kept from upstream: `-f` to attach the prompt file, optional `--agent plan` first pass,
+  a `--version` readiness check, read the log before killing, one workdir per task, report concrete outcomes. Dropped: TUI
+  driving in a pty (`process submit`, Ctrl-C), `--attach`/`--variant`, cloud provider/auth steps, parallel runs (v1 queues
+  one at a time, Q-B7), `opencode pr` review (a review step is Unscheduled). Hermes limits that shaped it: `terminal`
+  foreground timeout 180 s (`TERMINAL_TIMEOUT`, max 600 `TERMINAL_MAX_FOREGROUND_TIMEOUT`), `process wait` clamped to it.
 - **Webapp quirk (upstream):** machines and remote gateways share one registry, so every open Webapp tab dials `coder-local`
   as a secondary gateway every 3–4 s (`apps/desktop/src/store/gateway.ts`), logging "Gateway relay socket to coder-local
   refused before dialing: Hermes is not installed on the remote host". That error doesn't park the retry. Each attempt is a

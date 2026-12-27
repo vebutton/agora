@@ -144,6 +144,15 @@
     `agora.hermes_overlay verify`: registry entry fields, key mode 600 + fingerprint, localhost ED25519 host key in
     `known_hosts`, live hop (`id -un` = coder, `~coder/.local/bin/opencode --version` = OpenCode pin, StrictHostKeyChecking=yes).
     `agents/opencode/verify.sh`: exactly one `authorized_keys` line for Hermes's key, with the recorded options (18 checks).
+  - 2026-12-27: **`agora-opencode` skill written and deployed** (`overlay/skills/agora-opencode/SKILL.md`, a managed file;
+    listed in inventory). Background run with output, stderr and exit code in files on `coder` (`~/work/runs/<task>/<n>.*`),
+    because `terminal` cuts foreground calls at 180 s (max 600) and a gateway restart would lose the process handle;
+    `process wait` in 180 s steps. Tested: a one-shot Hermes chat followed it end to end on a scratch repo (`~/work/repos/
+    scratch`, bare origin `~/work/scratch-origin.git`, kept for the git step): worktree, prompt file, background run, exit 0,
+    session id, commit by OpenCode's own `write` + git (29 s). **Gaps found:** (a) `coder` has no git identity, so commits
+    read `coder <coder@Studio.local>` (would publish the hostname on GitHub): set a pipeline identity, T-PIPE-04;
+    (b) provenance can come from the run's `.jsonl` (OpenCode's tool calls), T-PIPE-05; (c) cron turns have their own
+    `HERMES_CRON_TIMEOUT` (600 s default, seems inactivity-based): test a long run from cron before relying on it.
   - 2026-12-26 (earlier): **waiting on research.** Operator: use Hermes's own mechanism for driving coding agents rather than a
     custom one (an SSH dispatcher was proposed and rejected); LaunchDaemon effort is not a factor. Hermes ships an optional
     `opencode` skill (terminal/process tools, `--attach`) that assumes same-account execution. Brief for Sage
