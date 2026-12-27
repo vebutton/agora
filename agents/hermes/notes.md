@@ -236,6 +236,12 @@ sequence). Never `hermes update`: the marker refuses it and it can't target a pi
   is set. Behind `tailscale serve` (requests arrive from 127.0.0.1) that key is mandatory. The `basic`
   plugin reads `HERMES_DASHBOARD_BASIC_AUTH_*` env over config; hash format `scrypt$16384$8$1$salt$dk`; a
   mangled hash makes the provider decline at load (logged). Hermes's `.env` loader doesn't interpolate `$`.
+- **v1.1 (2026-12-26): the loopback dashboard signs in only through a one-use launch link**
+  (`/webapp/launch#ticket=…`, valid 60 s, single use). The bare URL shows "Open with hermes dashboard". The link
+  is printed only when stdout is a terminal (`web_server_lifecycle._announce_launch_link`), so the script needs
+  `ssh -t` from a real terminal: not `!` in a Claude session, not a pipe on the remote side. The script rewrites
+  the link to the local port. The session token is per server start (`HERMES_DASHBOARD_SESSION_TOKEN` unset).
+  **[upstream: source + tested]**
 - The Webapp shows "Update available" from its own git-fetch check (`apps/desktop/src/store/updates.ts`),
   independent of `updates.check: false`. Its update action goes through `evaluate_update_admission`, which
   the marker refuses. **[upstream: source]**
