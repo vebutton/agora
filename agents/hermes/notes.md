@@ -251,6 +251,17 @@ sequence). Never `hermes update`: the marker refuses it and it can't target a pi
   no inactivity stop. **Finding:** OpenCode run 1 exited 0 after 2 of 6 steps (the model wrote "Running N=3." and
   ended its turn with no tool call). The skill's no-commit rule caught it; Hermes started run 2 with `--session` (same
   OpenCode session id) and a continuation prompt, which finished and committed. Skill v0.2.1 lists it as a pitfall.
+- **End-to-end run** (tested 2026-12-27, cron job `agora-e2e-smoke`, ~70 s): the smoke fixture (Roman numerals, Swift)
+  in repo `smoke` on `coder` (bare origin `~/work/smoke-origin.git`, repo-local identity "agora smoke"). Hermes ran skill
+  steps 0–6, then the stand-in referee (`agents/opencode/smoke-test/referee.sh`, deployed as `~coder/work/bin/
+  agora-referee-smoke`): 7/7 PASS, `TESTED c83da2c`. Then step 7 (first-time bare copy `~hermes/work/repos/smoke.git`,
+  tip = tested SHA). Hermes's report included the full `agora-run-summary` tool-call list and the referee output.
+  Checked independently: one commit touching only `Sources/SmokeKit/RomanNumeral.swift`, referee worktree removed.
+  `swift test` works as `coder` over the machine SSH session.
+- **Reviewing sessions:** the dashboard's Sessions page lists every source (chat, cron, one-shot CLI) with full
+  transcripts. The Webapp's Chats list shows only Webapp-started chats (others only via search) and condenses tool
+  activity. Neither shows OpenCode's own session; the skill's step 5 summary puts OpenCode's tool calls into Hermes's
+  report for that reason.
 - **Webapp quirk (upstream):** machines and remote gateways share one registry, so every open Webapp tab dials `coder-local`
   as a secondary gateway every 3–4 s (`apps/desktop/src/store/gateway.ts`), logging "Gateway relay socket to coder-local
   refused before dialing: Hermes is not installed on the remote host". That error doesn't park the retry. Each attempt is a

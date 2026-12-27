@@ -164,6 +164,10 @@
     with two OpenCode runs completed. OpenCode can exit 0 mid-task (Qwen ended a turn without the tool call): caught by
     the no-commit rule and recovered with `--session`; pitfall added to the skill (v0.2.1). Feeds T-PIPE-03 (stuck
     and loop detection) and the referee (T-PIPE-05): never trust the exit code alone.
+  - 2026-12-27: **end-to-end run passed** (smoke fixture, cron, ~70 s): skill steps 0–6 → stand-in referee 7/7 →
+    step 7 handoff, tip = tested SHA. Skill v0.3.0 adds an OpenCode activity summary to the report (`agora-run-summary`
+    on `coder`, in the OpenCode overlay, verify-checked) so dashboard sessions show what OpenCode did.
+    **Left for T-PIPE-02:** reboot test (operator: reboot + FileVault unlock), then the `security-guidance` decision.
   - 2026-12-26 (earlier): **waiting on research.** Operator: use Hermes's own mechanism for driving coding agents rather than a
     custom one (an SSH dispatcher was proposed and rejected); LaunchDaemon effort is not a factor. Hermes ships an optional
     `opencode` skill (terminal/process tools, `--attach`) that assumes same-account execution. Brief for Sage
