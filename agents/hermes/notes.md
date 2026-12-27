@@ -245,6 +245,12 @@ sequence). Never `hermes update`: the marker refuses it and it can't target a pi
   verify also logs in through the alias (`ssh_alias` in `machines.yaml`, expects `coder`). `agora-opencode` v0.2.0 step 7
   does the handoff (bare clone on first use, fetch, SHA check, stop; GitHub push not wired yet). Tested through Hermes
   (one-shot chats): first-time clone + match, and a late commit on `coder` → mismatch reported, nothing pushed.
+- **Long run from cron** (tested 2026-12-27): `HERMES_CRON_TIMEOUT` (600 s) is an *inactivity* watchdog
+  (`cron/scheduler_liveness.py`), not a wall-clock limit; the skill's `process wait` steps (≤180 s) count as activity.
+  One-shot cron job, skill steps 0–6, a fixture task of six ~100 s shell steps: the cron turn ran 660 s and completed,
+  no inactivity stop. **Finding:** OpenCode run 1 exited 0 after 2 of 6 steps (the model wrote "Running N=3." and
+  ended its turn with no tool call). The skill's no-commit rule caught it; Hermes started run 2 with `--session` (same
+  OpenCode session id) and a continuation prompt, which finished and committed. Skill v0.2.1 lists it as a pitfall.
 - **Webapp quirk (upstream):** machines and remote gateways share one registry, so every open Webapp tab dials `coder-local`
   as a secondary gateway every 3–4 s (`apps/desktop/src/store/gateway.ts`), logging "Gateway relay socket to coder-local
   refused before dialing: Hermes is not installed on the remote host". That error doesn't park the retry. Each attempt is a

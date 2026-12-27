@@ -160,6 +160,10 @@
     verify logs in through it; skill v0.2.0 step 7 does the handoff, tested through Hermes (match, and a late commit →
     mismatch, nothing pushed). Left for T-PIPE-04: the GitHub push side, clone location (now `~hermes/work/repos/
     <repo>.git`), coder's git identity.
+  - 2026-12-27: **long run from cron passed** (gap (c) closed). The cron limit is inactivity-based; a 660 s cron turn
+    with two OpenCode runs completed. OpenCode can exit 0 mid-task (Qwen ended a turn without the tool call): caught by
+    the no-commit rule and recovered with `--session`; pitfall added to the skill (v0.2.1). Feeds T-PIPE-03 (stuck
+    and loop detection) and the referee (T-PIPE-05): never trust the exit code alone.
   - 2026-12-26 (earlier): **waiting on research.** Operator: use Hermes's own mechanism for driving coding agents rather than a
     custom one (an SSH dispatcher was proposed and rejected); LaunchDaemon effort is not a factor. Hermes ships an optional
     `opencode` skill (terminal/process tools, `--attach`) that assumes same-account execution. Brief for Sage

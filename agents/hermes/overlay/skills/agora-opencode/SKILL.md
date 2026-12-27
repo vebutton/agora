@@ -1,7 +1,7 @@
 ---
 name: agora-opencode
 description: "Hand coding work to OpenCode on the coder-local machine: start, resume and report a run."
-version: 0.2.0
+version: 0.2.1
 author: agora
 license: MIT
 platforms: [macos]
@@ -119,6 +119,9 @@ is, push that SHA by name, never the branch: `git push <remote> "${sha}:refs/hea
 - `opencode run` hangs on an open stdin; keep `</dev/null`.
 - It takes its project from the current directory; keep the `cd` into the worktree.
 - It can wait forever on a background job it started; `timeout 900` ends the run.
+- It can stop part-way with exit code 0: the model writes "now doing the next step" and ends its turn without doing
+  it. Check the work itself (the commit, and the evidence the task asked for), never the exit code alone. To finish,
+  start a follow-up run with `--session <id>` and a prompt that says what is done and what is left.
 - Without `--standalone` it starts a shared background server; never leave one running.
 - Nothing from your environment reaches coder-local; put anything OpenCode needs in the prompt file.
 - Shell variables before a colon need braces: write `"${sha}:refs/..."`. In zsh, `"$sha:r..."` applies the `:r`
