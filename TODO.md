@@ -132,6 +132,14 @@
     "SSH machine coder-local". **Held by operator for later:** local 2.x `opencode` skill, `approvals.tools` narrow deny
     rules, verify checks for the machine/key/authorized_keys. Then: git remote to `coder`'s repo, end-to-end with the
     smoke fixture driven by Hermes, reboot test.
+  - 2026-12-27 decisions (operator): **(1) skill:** our own `agora-opencode` skill shipped by the overlay (deployed by
+    apply, hash-checked by verify, listed in inventory), not upstream's `opencode` (stale 1.x flags, same-account, drives
+    the TUI). Scope: start, resume and report OpenCode only (referee and git fetch/push separate). OpenCode via a stable
+    symlink `~coder/.local/bin/opencode` → pinned version. Per-run cap 900 s until O2 (T-PIPE-03). One `opencode run
+    --session <id>` per step, not the TUI. **(2) no `approvals.tools` rules.** File-tool rules can't tell coding from
+    other writes and would hobble Hermes; the application's code only lives on `coder`, and only the referee-tested SHA
+    is pushed. Hermes-written code is monitored, not blocked: provenance (who wrote each changed file) is a metric
+    (T-PIPE-05). Revisit `coder-local` deny rules only if Hermes coding on `coder` shows up in practice.
   - 2026-12-26 (earlier): **waiting on research.** Operator: use Hermes's own mechanism for driving coding agents rather than a
     custom one (an SSH dispatcher was proposed and rejected); LaunchDaemon effort is not a factor. Hermes ships an optional
     `opencode` skill (terminal/process tools, `--attach`) that assumes same-account execution. Brief for Sage
@@ -140,6 +148,9 @@
 - [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
 - [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)
 - [ ] T-PIPE-05 Pipeline smoke test with a dummy Plane ticket
+  - Referee gates on the tests at the exact SHA, run as `coder`. Add a **provenance metric** (decision 2026-12-27): for each
+    task, compare the files changed in its commits with the edits in OpenCode's session record and record who wrote them
+    (OpenCode / Hermes / mixed). Report it, don't fail on it.
 - [ ] T-PIPE-06 First real workload ticket → PR → Discord update (closes v1 together with T-HERMES-09)
 
 ## 2. Item detail
