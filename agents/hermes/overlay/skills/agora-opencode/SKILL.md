@@ -1,7 +1,7 @@
 ---
 name: agora-opencode
 description: "Hand coding work to OpenCode on the coder-local machine: start, resume and report a run."
-version: 0.2.1
+version: 0.3.0
 author: agora
 license: MIT
 platforms: [macos]
@@ -88,8 +88,19 @@ the 900-second limit was reached.
 terminal(device="coder-local", command="cd ~/work/runs/<task> && cat <n>.rc && grep -o '\"sessionID\":\"[^\"]*\"' <n>.jsonl | head -1 && tail -c 2000 <n>.err; cd ~/work/tasks/<task> && git log --oneline <base>..HEAD && git status --porcelain")
 ```
 
+Then summarise what OpenCode actually did:
+
+```
+terminal(device="coder-local", command="/Users/coder/.local/bin/agora-run-summary ~/work/runs/<task>/<n>.jsonl")
+```
+
+It lists each OpenCode tool call (tool, exit code, command or file), the step count and output tokens, how the last
+step ended, and OpenCode's last words. A last text that announces a next step ("Running N=3.") with no tool call after
+it means OpenCode stopped part-way.
+
 **6. Record and report.** On the ticket (and its Discord thread), record: run number, OpenCode session id, exit code,
-the new commit SHA (`git rev-parse HEAD` in the worktree) and the commit list. Report concrete outcomes: files
+the new commit SHA (`git rev-parse HEAD` in the worktree), the commit list, and the summary's tool-call list
+(include it in full in your report, so a reviewer can see what OpenCode did without opening its log). Report concrete outcomes: files
 changed, whether OpenCode says the tests passed, anything left undone. The referee's result decides whether the task
 is done, not OpenCode's own claim.
 

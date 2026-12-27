@@ -15,6 +15,7 @@ sha() { shasum -a 256 "$1" | awk '{print $1}'; }
 version=$(get version); binary=$(get binary); bsha=$(get binary_sha256); signer=$(get signer)
 symlink=$(get symlink); config=$(get config)
 cfg_sha=$(sha "$here/overlay/opencode.jsonc"); agents_sha=$(sha "$here/overlay/AGENTS.md")
+summary_sha=$(sha "$here/overlay/bin/agora-run-summary")
 # System policies compared as parsed JSON, so whitespace from the operator's paste doesn't matter.
 sys_json=$(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1])), sort_keys=True, separators=(",",":")))' \
   "$here/overlay/system-policies.json")
@@ -24,8 +25,8 @@ mval() { sed -n "s/^  $1: '\(.*\)'\$/\1/p" "$machines" | head -1; }
 hkey=$(mval public_key); hopts=$(mval authorized_keys_options)
 [ -n "$hkey" ] && [ -n "$hopts" ] || { echo "FAIL  machines.yaml: public_key/authorized_keys_options not found"; exit 1; }
 
-ssh -o BatchMode=yes "$alias_" "zsh -s -- '$version' '$binary' '$bsha' '$signer' '$symlink' '$config' '$cfg_sha' '$agents_sha' '$sys_json' '$hkey' '$hopts'" <<'REMOTE'
-version=$1 binary=$2 bsha=$3 signer=$4 symlink=$5 config=$6 cfg_sha=$7 agents_sha=$8 sys_json=$9 hkey=${10} hopts=${11}
+ssh -o BatchMode=yes "$alias_" "zsh -s -- '$version' '$binary' '$bsha' '$signer' '$symlink' '$config' '$cfg_sha' '$agents_sha' '$sys_json' '$hkey' '$hopts' '$summary_sha'" <<'REMOTE'
+version=$1 binary=$2 bsha=$3 signer=$4 symlink=$5 config=$6 cfg_sha=$7 agents_sha=$8 sys_json=$9 hkey=${10} hopts=${11} summary_sha=${12}
 sysfile="/Library/Application Support/opencode/opencode.json"
 fail=0
 ok()  { printf 'PASS  %s\n' "$1"; }
@@ -44,6 +45,9 @@ codesign --verify --strict "$binary" 2>/dev/null && ok "signature valid" || bad 
 # Overlay
 [ "$(sha "$config")" = "$cfg_sha" ] && ok "opencode.jsonc matches overlay" || bad "opencode.jsonc matches overlay" "drift"
 [ "$(sha "$(dirname "$config")/AGENTS.md")" = "$agents_sha" ] && ok "AGENTS.md matches overlay" || bad "AGENTS.md matches overlay" "drift"
+rs="$HOME/.local/bin/agora-run-summary"
+[ -x "$rs" ] && [ "$(sha "$rs")" = "$summary_sha" ] && ok "agora-run-summary matches overlay (executable)" \
+  || bad "agora-run-summary matches overlay (executable)" "missing, not executable or drift"
 stray=$(ls "$(dirname "$config")" | grep -E '^(config\.json|opencode\.json)$' | tr '\n' ' ')
 [ -z "$stray" ] && ok "no other global config file" || bad "no other global config file" "found: $stray"
 
