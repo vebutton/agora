@@ -173,18 +173,33 @@
 - Built-in backup: `hermes backup [--quick] [--keep N]` → zip, restore with `hermes import <zip>`.
   It excludes the code checkout, envs and caches. Our D13 backup = `hermes backup` + the checkout SHA. **[upstream]**
 
-## Update and rollback mechanics (feeds T-HERMES-08)
-- `hermes update` follows the stable channel by default. It has `--check`, `--plan`, `--backup`
-  and `--no-gateway-restart`. There's no `--tag`. Pinned upgrade = `git checkout <new sha>`
-  in `hermes-agent/`, then whatever rebuilds the env. **Find out what `hermes update` runs
-  after the pull before T-HERMES-08.** **[upstream + open]**
-- Rollback isn't a single command. Stop the gateway, check out the old release, restore a
-  snapshot or `hermes import`. **Warning:** once a newer release has written `state.db`, an
-  older release may refuse it, so the pre-upgrade backup is mandatory. **[upstream]**
-- Updates run only when asked (CLI, desktop button, `/update` in chat, or the dashboard's
-  **Update now** button). Plugins don't auto-update unless `plugins.auto_update` is switched on.
-  **Overlay must set:** `updates.check: false`, plugin auto-update off, and block `/update` and
-  the dashboard update button if possible (D2: agents never upgrade themselves). **[upstream + opinion]**
+## Upgrade routine (T-HERMES-08, 2026-12-26) **[tested]**
+`uv run python -m agora.hermes_upgrade plan|run|continue|rollback|status|deploy-launcher` (module docstring has the
+sequence). Never `hermes update`: the marker refuses it and it can't target a pinned commit.
+- **What upstream runs after the code moves** (read in v1.0.0/v1.1.1 source): both `hermes update` and the installer's
+  `products` stage end in `hermes_cli/source_completion.py`: publish launchers, select Python/Node deps via PM, build
+  products (TUI, Webapp), then maintenance (config migration with its own backup, skills sync, state.db guard, default
+  plugins). We run it as the installer does: `<launcher's python> -I -B -X utf8 hermes_cli/source_completion.py
+  --source <checkout> --finish-update`. Re-running the installer instead would not move a checkout with a recorded
+  channel ("`hermes update` moves it"). `python -m hermes_cli.post_update` is the maintenance part only.
+- **Stop/start without admin:** the plist runs `~hermes/agora/bin/gateway-launch` (repo: `launchd/gateway-launch.sh`),
+  which waits while `~hermes/agora/gateway.hold` exists, then `exec`s the gateway (same PID, parent launchd). SIGUSR1 =
+  drain and exit 75 (`gateway/restart.py`); launchd relaunches the wrapper, which waits. Stop ~4 s, start ~6 s.
+- **Node on PATH** via `~hermes/agora/node` → `~/.hermes/tools/node-<v>-darwin-arm64`, retargeted by the routine
+  (v1.1.1 moved Node 26.12.1 → 26.15.1). Plist installed by the operator 2026-12-26; no admin step per upgrade now.
+- **Backup:** with the gateway held, `rsync -a` of `~/.hermes` minus checkout, `installs/`, `tools/`, logs and caches
+  (15 MB) to `~hermes/agora/upgrades/<stamp>/home`. Restore uses `-c --delete` (without `-c` a same-size file changed in
+  the same second is skipped; excluded folders survive `--delete`; tested on macOS openrsync).
+- **Review stop:** new/gone bundled skills or plugins keep the gateway held and wait for `continue` or `rollback`.
+  Any other failure after the hold rolls back automatically.
+- **Smoke:** version string, endpoint check, Webapp 302, `hermes chat -Q -q` arithmetic (the answer must not be in the
+  prompt: the first version passed on an error that echoed it), full verify incl. gateway under launchd.
+- **v1.0.0 → v1.1.1, 2026-12-26** (operator go-ahead; fixes GHSA-jhq9): 1 min 41 s end to end, no review items.
+  Config schema 57 → 61, "no new settings to configure"; overlay unchanged by the migration; bundled
+  `google-workspace` skill removed upstream. Terminal tool no longer sees `.env` secrets (checked: `OMLX_API_KEY` is
+  empty inside Hermes's terminal). Rollback not yet exercised (T-HERMES-09).
+- Updates run only when asked; overlay keeps `updates.check: false`, `plugins.auto_apply: false` (v1.1 default is
+  true), `plugins.auto_update_check_hours: 0`. Never click the Webapp's "Update available".
 
 ## Service on macOS (affects T-HERMES-04)
 - `hermes gateway install` makes a per-user **LaunchAgent** (`ai.hermes.gateway`), so it

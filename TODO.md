@@ -41,8 +41,8 @@
 - [x] T-HERMES-05 Point Hermes at the stable model alias and build the endpoint check (`shared/endpoint-check/`) (resolved 2026-12-11: Hermes on `agora-main` via the overlay; `shared/endpoint-check/check.sh` passes on the host, failure paths tested)
 - [x] T-HERMES-06 Create `agents/hermes/overlay/` and the tooling that applies and verifies it, including token and loop limits (resolved 2026-12-10: overlay + plan/apply/verify applied and passing; self-update blocked by root-owned marker, `hermes update --check` exits 2)
 - [x] T-HERMES-07 Hermes smoke test: chat, tool call, cron job, Qwen via alias (resolved 2026-12-16: all pass; toolsets and 40 bundled plugins trimmed via the overlay; v0.23.5 backup home deleted)
-- [ ] T-HERMES-08 Upgrade routine (D13) with backup and automatic rollback, implemented for Hermes
-- [ ] T-HERMES-09 Practice upgrade and one rollback end to end, with the overlay reapplied
+- [x] T-HERMES-08 Upgrade routine (D13) with backup and automatic rollback, implemented for Hermes (resolved 2026-12-26: `agora.hermes_upgrade`; launch wrapper + Node link plist installed; v1.0.0 → v1.1.1 done with it, smoke passed; notes.md → "Upgrade routine")
+- [ ] T-HERMES-09 Practice upgrade and one rollback end to end, with the overlay reapplied (2026-12-26: upgrade half done for real, v1.0.0 → v1.1.1; rollback still to exercise)
 - [ ] T-HERMES-10 Release and advisory watcher that alerts only on security fixes or wanted features (D10)
 - [x] T-HERMES-11 Re-pin Hermes to v1.0.0 by clean reinstall, re-baseline the config, recheck the overlay decisions (resolved 2026-12-10: v1.0.0 @ 2e0157dd, `baseline/config.v1.0.0.yaml`, decisions stand with deltas in agents/hermes/notes.md → "v1.0.0 re-pin")
 - [x] T-HERMES-12 Browser UI for Hermes from the operator's Macs over Tailscale (resolved 2026-12-16: gateway Webapp always on via `tailscale serve` :8443 with password sign-in; deprecated dashboard on demand via `scripts/hermes-dashboard.sh`)
@@ -63,7 +63,7 @@
   the operator 2026-12-11 in the system domain. Gateway runs as `hermes` under launchd; a chat through it
   works; verify checks the installed plist and the launchd parent. Reboot test passed 2026-12-11. After a
   restart the host waits for a FileVault unlock (operator: UPS, KVM, Tailscale; not a major constraint); first reply after boot ~22 s (model load). Re-check Local Network Privacy for the tailnet in
-  Track 2. The plist PATH carries the Node version: T-HERMES-08 must update it on upgrades.
+  Track 2. Since 2026-12-26 the plist runs agora's launch wrapper and takes Node from `~hermes/agora/node` (T-HERMES-08).
 - **T-HERMES-05 (closed):** run the check with `ssh agora-hermes-ts sh -s < shared/endpoint-check/check.sh`
   (settings via `ENDPOINT_*` env vars, e.g. for `coder` later). It checks: reachable, no-key refused, alias
   listed, a completion returns text (512 tokens of room: the model reasons first; at 20 it returns none).
@@ -89,10 +89,9 @@
   `write_file`/`patch`, not OpenCode's edits, so its value depends on T-PIPE-02's design.
   `ntfy-platform` kept but inert: it is two-way (topic messages become Hermes turns), so on public ntfy.sh it
   needs a private topic + read token, or a self-hosted server, before it is configured.
-- **T-HERMES-08:** can't use `hermes update`: the update marker (T-HERMES-06) refuses it. Check out the
-  new SHA in the checkout and rebuild the env ourselves; find out what `hermes update` runs after the pull.
-  Also rebuild the Webapp bundle (`hermes webapp --build-only`, ~35 s; `apps/desktop/dist-webapp`) and
-  restart the gateway, or the Webapp serves a stale or missing bundle (T-HERMES-12).
+- **T-HERMES-08 (closed 2026-12-26):** checkout + Hermes's own completion tail (`source_completion.py
+  --finish-update`, which also rebuilds the Webapp), gateway held by the launch wrapper. Details: notes.md →
+  "Upgrade routine".
 - **T-HERMES-12 (closed 2026-12-16):** `hermes dashboard` turned out deprecated in v1.0.0 (replaced by the
   gateway Webapp), so: **Webapp always on** (part of the gateway, no extra daemon): overlay `webapp.enabled`,
   loopback 127.0.0.1:9120; `webapp.public_url` (the tailnet URL, in the gitignored `overlay/config.local.yaml`,
@@ -121,7 +120,10 @@
   - 2026-12-18: `agents/opencode/verify.sh`: 17 checks (pin, signer, symlink, overlay hashes, system policies owner/content,
     update lock, key presence, only model `omlx/agora-main`, no service running). 17/17 PASS. Closed.
 - [ ] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback)
-  - 2026-12-26: **waiting on Sage.** Operator: use Hermes's own mechanism for driving coding agents rather than a
+  - 2026-12-26: research answer received (digest `docs/research-answers.md` → "T-PIPE-02 follow-up"): **option C**,
+    Hermes v1.1's own SSH machines (`hermes machines add coder-local coder@localhost`), OpenCode run as `coder` per call,
+    referee as `coder`, Hermes fetches the branch over git+SSH and pushes the tested SHA. Needs Hermes ≥ v1.1 (done).
+  - 2026-12-26 (earlier): **waiting on research.** Operator: use Hermes's own mechanism for driving coding agents rather than a
     custom one (an SSH dispatcher was proposed and rejected); LaunchDaemon effort is not a factor. Hermes ships an optional
     `opencode` skill (terminal/process tools, `--attach`) that assumes same-account execution. Brief for Sage
     (gitignored, `collateral/20261226-t-pipe-02-brief-for-sage.md`): native cross-account mechanism?
@@ -168,8 +170,7 @@
   (notes.md → "Blocking self-update"). Marker created by the operator 2026-12-10; `--plan` reports "NOT updatable in place".
   Cosmetic: keys new to a section land after that section's trailing comments.
 
-- **T-HERMES-08:** can't use `hermes update`: the update marker (T-HERMES-06) refuses it. Check out the
-  new SHA in the checkout and rebuild the env ourselves; find out what `hermes update` runs after the pull.
+- **T-HERMES-09:** rollback half still to do: `agora.hermes_upgrade rollback` (to v1.0.0, then `run v1.1.1` again).
 
 ### PIPE
 - **T-PIPE-02:** **next task** (operator 2026-12-23, ahead of T-HERMES-08). Resolves O1. Also settle how Hermes reads the
@@ -224,7 +225,7 @@ Recurring work: no IDs, no checkboxes, tracked by last-run date.
 
 | Operation | Cadence / trigger | Last run | Notes |
 |---|---|---|---|
-| Release and advisory check (Hermes, OpenCode) | ~weekly | 2026-12-26 | Alert only on security fix or wanted feature (D10). Never upgrade without go-ahead. Automated by T-HERMES-10. 2026-12-11: v1.0.1, v1.0.2 out, no security fixes. **2026-12-26: ALERT.** Hermes latest v1.1.1 (v1.0.3–v1.1.1 since). GHSA-jhq9-2fj9-wjvq (high, published 2026-12-16) affects our v1.0.0 pin: in password-gated mode (our Webapp) a cross-site GET to `/api/git/review/*` can truncate or overwrite any file `hermes` can write (`.env`, `config.yaml`, `auth.json`). The advisory says patched 1.0.1, the v1.1.0 notes list the fix. v1.1.0 also ships broader security hardening. Operator 2026-12-26: accept the risk, keep the current order (T-PIPE-02 before T-HERMES-08). OpenCode latest v2.6.7 (2.6.5–2.6.7 since): no security fixes; 2.6.7 removes the opt-in `env_secrets`/`idle_compaction`/`wait` experiments (unused here). Stay on 2.6.4. |
+| Release and advisory check (Hermes, OpenCode) | ~weekly | 2026-12-26 | Alert only on security fix or wanted feature (D10). Never upgrade without go-ahead. Automated by T-HERMES-10. 2026-12-11: v1.0.1, v1.0.2 out, no security fixes. **2026-12-26: ALERT.** Hermes latest v1.1.1 (v1.0.3–v1.1.1 since). GHSA-jhq9-2fj9-wjvq (high, published 2026-12-16) affects our v1.0.0 pin: in password-gated mode (our Webapp) a cross-site GET to `/api/git/review/*` can truncate or overwrite any file `hermes` can write (`.env`, `config.yaml`, `auth.json`). The advisory says patched 1.0.1, the v1.1.0 notes list the fix. v1.1.0 also ships broader security hardening. Operator 2026-12-26: first accept the risk; later that day, go-ahead to upgrade to v1.1.1 (done, T-HERMES-08). OpenCode latest v2.6.7 (2.6.5–2.6.7 since): no security fixes; 2.6.7 removes the opt-in `env_secrets`/`idle_compaction`/`wait` experiments (unused here). Stay on 2.6.4. |
 
 ## 5. Unscheduled
 Ideas that came up but aren't committed work. No ID until promoted into a track.
