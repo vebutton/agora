@@ -241,6 +241,10 @@ sequence). Never `hermes update`: the marker refuses it and it can't target a pi
   `authorized_keys` restrictions let git's fetch through. A late commit on `coder` made the SHA check fail as it should,
   and pushing the tested SHA to a local stand-in carried only that commit. **zsh pitfall:** `hermes`'s login shell is zsh,
   where `"$sha:refs/..."` applies the `:r` modifier; write `"${sha}:refs/..."`.
+  *Managed and in the skill (2026-12-27):* `~hermes/.ssh/config` is an overlay-managed whole file (`overlay/ssh/config`);
+  verify also logs in through the alias (`ssh_alias` in `machines.yaml`, expects `coder`). `agora-opencode` v0.2.0 step 7
+  does the handoff (bare clone on first use, fetch, SHA check, stop; GitHub push not wired yet). Tested through Hermes
+  (one-shot chats): first-time clone + match, and a late commit on `coder` → mismatch reported, nothing pushed.
 - **Webapp quirk (upstream):** machines and remote gateways share one registry, so every open Webapp tab dials `coder-local`
   as a secondary gateway every 3–4 s (`apps/desktop/src/store/gateway.ts`), logging "Gateway relay socket to coder-local
   refused before dialing: Hermes is not installed on the remote host". That error doesn't park the retry. Each attempt is a

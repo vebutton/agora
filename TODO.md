@@ -156,8 +156,10 @@
   - 2026-12-27: **git handoff mechanism tested** (proposed design, why and details: `agents/hermes/notes.md` → "Git
     handoff"). Hermes keeps a bare clone, `git fetch`es the task branch from `coder` over the `coder-local` key (new
     `~hermes/.ssh/config` alias), checks the tip equals the tested SHA, pushes that SHA by name. Fetch, SHA mismatch
-    and push-by-SHA (to a local stand-in) all worked. Left: make the alias overlay-managed and verified; add the
-    handoff to the skill or a separate skill; decide the clone location and the GitHub push side at T-PIPE-04.
+    and push-by-SHA (to a local stand-in) all worked. Then: the alias is overlay-managed (`overlay/ssh/config`) and
+    verify logs in through it; skill v0.2.0 step 7 does the handoff, tested through Hermes (match, and a late commit →
+    mismatch, nothing pushed). Left for T-PIPE-04: the GitHub push side, clone location (now `~hermes/work/repos/
+    <repo>.git`), coder's git identity.
   - 2026-12-26 (earlier): **waiting on research.** Operator: use Hermes's own mechanism for driving coding agents rather than a
     custom one (an SSH dispatcher was proposed and rejected); LaunchDaemon effort is not a factor. Hermes ships an optional
     `opencode` skill (terminal/process tools, `--attach`) that assumes same-account execution. Brief for Sage

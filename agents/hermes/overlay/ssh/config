@@ -1,0 +1,9 @@
+# Managed by agora (overlay/ssh/config): whole file, edits on the host are reported as drift.
+# T-PIPE-02: git fetch from coder over the coder-local machine key (Hermes's bare clones).
+Host coder-local
+  HostName localhost
+  User coder
+  IdentityFile /Users/hermes/.ssh/coder-local-ed25519
+  IdentitiesOnly yes
+  BatchMode yes
+  StrictHostKeyChecking yes

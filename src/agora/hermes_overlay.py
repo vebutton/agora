@@ -47,6 +47,8 @@ MANAGED_FILES = {
     "SOUL.md": ".hermes/SOUL.md",
     # agora's own skill for driving OpenCode on coder-local (T-PIPE-02); a name upstream doesn't use.
     "skills/agora-opencode/SKILL.md": ".hermes/skills/autonomous-ai-agents/agora-opencode/SKILL.md",
+    # Host alias for git fetches from coder into Hermes's bare clones (T-PIPE-02 git handoff); whole file.
+    "ssh/config": ".ssh/config",
 }
 
 # Root-owned marker that makes every Hermes update path refuse (CLI, dashboard, /update in chat).
@@ -375,13 +377,15 @@ REGISTRY_REMOTE = ".hermes/gateway-connections.json"
 OPENCODE_LOCK = REPO / "agents" / "opencode" / "version.lock"
 REGISTRY_FIELDS = ("kind", "user", "host", "keyPath", "agentExec")
 
-MACHINE_SCRIPT = r'''key=$1 bin=$2
+MACHINE_SCRIPT = r'''key=$1 bin=$2 alias=${3:-}
 echo "@@registry"; cat "$HOME/.hermes/gateway-connections.json" 2>/dev/null || true
 printf '\n@@key\n'; if [ -f "$key" ]; then stat -f %Lp "$key"; ssh-keygen -lf "$key" | awk '{print $2}'; fi
 printf '\n@@hostkey\n'; ssh-keygen -F localhost -l -f "$HOME/.ssh/known_hosts" 2>/dev/null | awk '/ED25519/ {print $3}'
 printf '\n@@hop\n'
 ssh -n -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 -i "$key" \
   coder@localhost "id -un; $bin --version </dev/null" 2>&1 || echo "exit $?"
+printf '\n@@alias\n'
+if [ -n "$alias" ]; then ssh -n -T -o ConnectTimeout=10 "$alias" id -un 2>&1 || echo "exit $?"; fi
 '''
 
 
@@ -399,7 +403,7 @@ def parse_sections(out: str) -> dict[str, str]:
 
 
 def machine_problems_from(name: str, want: dict, sections: dict[str, str], opencode_version: str) -> list[str]:
-    """Checks 1-3 and 5 for one machine (T-PIPE-02), from MACHINE_SCRIPT's output. Pure, for tests."""
+    """Checks for one machine (T-PIPE-02), from MACHINE_SCRIPT's output. Pure, for tests."""
     problems = []
     try:
         entries = json.loads(sections.get("registry") or "{}").get("connections") or []
@@ -430,6 +434,10 @@ def machine_problems_from(name: str, want: dict, sections: dict[str, str], openc
     if hop != expected_hop:
         problems.append(f"MACHINE  {name} hop as {want['user']}@{want['host']} returned {' | '.join(hop) or 'nothing'!r}, "
                         f"expected {' | '.join(expected_hop)!r}")
+    alias = want.get("ssh_alias")
+    if alias and sections.get("alias") != want["user"]:
+        problems.append(f"MACHINE  {name}: ssh alias {alias} (~/.ssh/config, git fetch) returned "
+                        f"{sections.get('alias') or 'nothing'!r}, expected {want['user']!r}")
     return problems
 
 
@@ -438,7 +446,7 @@ def machine_problems() -> list[str]:
     opencode_version = read_lock(OPENCODE_LOCK)["version"]
     problems = []
     for name, want in machines.items():
-        out = ssh(MACHINE_SCRIPT, want["keyPath"], want["opencode"])
+        out = ssh(MACHINE_SCRIPT, want["keyPath"], want["opencode"], want.get("ssh_alias", ""))
         problems += machine_problems_from(name, want, parse_sections(out), opencode_version)
     return problems
 

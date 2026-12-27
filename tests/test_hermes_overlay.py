@@ -118,6 +118,7 @@ def _machine_ok_sections(want: dict) -> dict[str, str]:
         "key": f"600\n{want['key_fingerprint']}",
         "hostkey": want["host_key_fingerprint"],
         "hop": "coder\nopencode v2.6.4",
+        "alias": "coder",
     }
 
 
@@ -132,12 +133,12 @@ def test_machine_checks_catch_each_drift():
     s = _machine_ok_sections(want)
     reg = json.loads(s["registry"])
     reg["connections"][1]["agentExec"] = False
-    s.update(registry=json.dumps(reg), key="644\nSHA256:other", hostkey="", hop="exit 255")
+    s.update(registry=json.dumps(reg), key="644\nSHA256:other", hostkey="", hop="exit 255", alias="exit 255")
     problems = ho.machine_problems_from("coder-local", want, s, "v2.6.4")
     text = "\n".join(problems)
     assert "agentExec" in text and "mode is 644" in text and "fingerprint differs" in text
-    assert "host key" in text and "hop" in text
-    assert len(problems) == 5
+    assert "host key" in text and "hop" in text and "ssh alias" in text
+    assert len(problems) == 6
 
 
 def test_machine_missing_from_registry():

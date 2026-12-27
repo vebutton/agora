@@ -17,3 +17,5 @@ coder-local:
   host_key_fingerprint: 'SHA256:akW+J6qJX3nRhXFGr053zLtLeMxDmYnmkDsXizvGgns'
   # What the skill calls on coder (agents/opencode/version.lock → symlink)
   opencode: /Users/coder/.local/bin/opencode
+  # Host alias in ~hermes/.ssh/config (overlay/ssh/config) that git uses to fetch from coder (bare clones)
+  ssh_alias: coder-local

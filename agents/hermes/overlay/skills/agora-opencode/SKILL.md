@@ -1,7 +1,7 @@
 ---
 name: agora-opencode
 description: "Hand coding work to OpenCode on the coder-local machine: start, resume and report a run."
-version: 0.1.0
+version: 0.2.0
 author: agora
 license: MIT
 platforms: [macos]
@@ -20,7 +20,9 @@ afterwards and records who wrote each changed file, so a task you code yourself 
 ## Rules
 
 1. Every command for a task runs with `device="coder-local"`. Never build, test or run the application's code
-   without it: your own account holds tokens that model-written code must never reach.
+   without it: your own account holds tokens that model-written code must never reach. The one exception is step 7:
+   git commands on your own bare copy of the repository, which has no checked-out files. Never check out, build or
+   run anything from it.
 2. One task at a time, one git worktree per task. Never share a worktree between tasks.
 3. Always call OpenCode by its full path, `/Users/coder/.local/bin/opencode`. The PATH over SSH does not include it.
 4. Always run it in the background (`background=true, notify_on_complete=true`) with the redirections below. A
@@ -28,13 +30,14 @@ afterwards and records who wrote each changed file, so a task you code yourself 
 5. Never use the interactive TUI, `opencode serve`, `--server` or `--attach`. Only `opencode run --standalone`.
 6. A run that exits non-zero, times out, or leaves no new commit is a failure. Report it as one; never as done.
 
-## Layout on coder-local (provisional until the git step is settled)
+## Layout (provisional until GitHub is wired)
 
-| What | Where |
+| What (on coder-local unless noted) | Where |
 |---|---|
 | Repository clones | `~/work/repos/<repo>` |
 | Task worktree | `~/work/tasks/<task>` on branch `task/<task>` |
 | Run files | `~/work/runs/<task>/<n>.prompt.md`, `<n>.jsonl` (output), `<n>.err`, `<n>.rc` (exit code) |
+| Your bare copy (your account, not coder-local) | `~/work/repos/<repo>.git` |
 
 `<task>` is the ticket id (for example `VOL-12`). `<n>` counts runs for that task: 1, 2, 3...
 
@@ -90,6 +93,27 @@ the new commit SHA (`git rev-parse HEAD` in the worktree) and the commit list. R
 changed, whether OpenCode says the tests passed, anything left undone. The referee's result decides whether the task
 is done, not OpenCode's own claim.
 
+**7. Hand the tested commit to your copy** (after the referee has recorded the SHA it tested). These commands run on
+your own account, without `device`, in your bare copy `~/work/repos/<repo>.git`. It fetches from coder-local over SSH
+(the host alias `coder-local` in your `~/.ssh/config`).
+
+First time for a repository only:
+
+```
+terminal(command="git clone -q --bare coder-local:work/repos/<repo> ~/work/repos/<repo>.git && cd ~/work/repos/<repo>.git && git remote rename origin coder && git config remote.coder.fetch '+refs/heads/*:refs/remotes/coder/*'")
+```
+
+Each handoff:
+
+```
+terminal(command="cd ~/work/repos/<repo>.git && git fetch -q coder && git rev-parse refs/remotes/coder/task/<task>")
+```
+
+The printed SHA must equal the SHA the referee tested. If it differs, something was committed after the test: stop,
+push nothing, and report both SHAs. Inspect the change with `git log` or `git show <sha>` if needed; that works
+without checking anything out. Pushing to GitHub is not set up yet: stop after the check and report the SHA. When it
+is, push that SHA by name, never the branch: `git push <remote> "${sha}:refs/heads/task/<task>"`.
+
 ## Pitfalls
 
 - `opencode run` hangs on an open stdin; keep `</dev/null`.
@@ -97,3 +121,5 @@ is done, not OpenCode's own claim.
 - It can wait forever on a background job it started; `timeout 900` ends the run.
 - Without `--standalone` it starts a shared background server; never leave one running.
 - Nothing from your environment reaches coder-local; put anything OpenCode needs in the prompt file.
+- Shell variables before a colon need braces: write `"${sha}:refs/..."`. In zsh, `"$sha:r..."` applies the `:r`
+  modifier and mangles the refspec.
