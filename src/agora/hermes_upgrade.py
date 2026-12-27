@@ -40,7 +40,8 @@ UPGRADES = "agora/upgrades"  # under the hermes home
 BACKUP_EXCLUDES = ("hermes-agent", "installs", "tools", "logs", "cache", "audio_cache", "image_cache")
 STOP_TIMEOUT = 180    # SIGUSR1 drains: waits for a running turn
 START_TIMEOUT = 240   # first start after an upgrade can rebuild caches
-SMOKE_TOKEN = "AGORA_SMOKE_OK"
+# The answer must not appear in the prompt: an error that echoes the prompt must not pass (it did, 2026-12-26).
+SMOKE_PROMPT, SMOKE_ANSWER = "What is 17 times 23? Answer with just the number.", "391"
 WEBAPP = "http://127.0.0.1:9120/"
 
 
@@ -282,10 +283,10 @@ def smoke(commit: str) -> None:
     if r.returncode != 0:
         raise Failed("endpoint check failed:\n" + r.stdout.decode())
     log("endpoint check: all passed")
-    reply = out('cd "$HOME" && "$1" -q "Reply with exactly: $2" </dev/null 2>&1 | tail -20', hermes, SMOKE_TOKEN,
+    reply = out('cd "$HOME" && "$1" chat -Q -q "$2" </dev/null 2>&1 | tail -20', hermes, SMOKE_PROMPT,
                 check=False, timeout=300)
-    if SMOKE_TOKEN not in reply:
-        raise Failed(f"one-shot chat didn't return {SMOKE_TOKEN}:\n{reply[-600:]}")
+    if SMOKE_ANSWER not in reply.split():
+        raise Failed(f"one-shot chat didn't answer {SMOKE_ANSWER}:\n{reply[-600:]}")
     log("one-shot chat through the model: ok")
     problems = ov.verify_problems(commit)
     if problems:
