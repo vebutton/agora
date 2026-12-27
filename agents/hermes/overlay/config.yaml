@@ -36,13 +36,14 @@ agent:
 
 display:
   show_reasoning: false         # T-HERMES-07: Qwen's thinking text streamed above every answer
-  prompt_suggestions: false     # v1.1: next-prompt ghost text, one extra model request per turn (default true)
+  prompt_suggestions: true      # v1.1 next-prompt ghost text; pinned explicitly (operator 2026-12-26)
 
 goals:
-  max_turns: 20                 # v1.1 raised the default from 20 to 250; agent.max_turns is 60
+  max_turns: 20                 # continuation turns (each a full agent turn) before auto-pause / Kanban block;
+                                # v1.1 default 250. 20 = 'stuck, ask' (D14). Revisit with real tickets (T-PIPE-05/06)
 
 cron:
-  proactive: false              # v1.1: Hermes proposes its own scheduled jobs (default true)
+  proactive: true               # v1.1: Hermes suggests scheduled jobs; nothing saved without approval (operator 2026-12-26)
 
 delegation:
   max_iterations: 30            # per subagent, operator-confirmed 2026-12-10; v1.0.0 default is unlimited (was 250)
@@ -174,7 +175,7 @@ plugins:
     - web-tavily
     - web-xai
   auto_apply: false
-  auto_update_check_hours: 0    # no outbound plugin update checks
+  auto_update_check_hours: 24   # check and tell, never install (auto_apply stays false; operator 2026-12-26)
 
 # --- Agents never upgrade themselves (D2) -------------------------------------
 updates:
