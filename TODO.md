@@ -219,7 +219,11 @@
   coder's branch to re-run tests (D20). Done-when includes: whatever starts OpenCode comes back by itself after a
   restart/reboot with nobody logged in (same bar as the Hermes gateway, T-HERMES-04), and Hermes's own scheduled
   work resumes. Revisit the `security-guidance` plugin decision here.
-- **T-PIPE-04:** depends on Q-B6 (GitHub credential type). Push guard checked in the v1.0.0 source
+- **T-PIPE-04:** **commit attribution open, waiting on research** (2026-12-27). The author is fixed at commit time on
+  `coder` and can't change without a new SHA. Operator's leaning: author = operator, plus a model `Co-Authored-By`
+  line, the same pattern as Claude Code commits today. The alternative is a bot account. For forks, the operator
+  opens upstream PRs. Brief for Sage (gitignored): `collateral/20261227-code-attribution-brief-for-sage.md`.
+  Depends on Q-B6 (GitHub credential type). Push guard checked in the v1.0.0 source
   2026-12-16 (notes.md → "Unattended remote-write guard"): a Plane-triggered turn can push a feature
   branch and run `gh pr create`. Use those; avoid `gh api` writes. Still to check: whether the bundled
   `github` skill opens PRs via `gh pr create` or the API (or catch it in T-PIPE-05).
