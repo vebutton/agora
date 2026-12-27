@@ -174,7 +174,7 @@
   It excludes the code checkout, envs and caches. Our D13 backup = `hermes backup` + the checkout SHA. **[upstream]**
 
 ## Upgrade routine (T-HERMES-08, 2026-12-26) **[tested]**
-`uv run python -m agora.hermes_upgrade plan|run|continue|rollback|status|deploy-launcher` (module docstring has the
+`uv run python -m agora.hermes_upgrade plan|run|continue|status|deploy-launcher` (module docstring has the
 sequence). Never `hermes update`: the marker refuses it and it can't target a pinned commit.
 - **What upstream runs after the code moves** (read in v1.0.0/v1.1.1 source): both `hermes update` and the installer's
   `products` stage end in `hermes_cli/source_completion.py`: publish launchers, select Python/Node deps via PM, build
@@ -187,17 +187,21 @@ sequence). Never `hermes update`: the marker refuses it and it can't target a pi
   drain and exit 75 (`gateway/restart.py`); launchd relaunches the wrapper, which waits. Stop ~4 s, start ~6 s.
 - **Node on PATH** via `~hermes/agora/node` → `~/.hermes/tools/node-<v>-darwin-arm64`, retargeted by the routine
   (v1.1.1 moved Node 26.12.1 → 26.15.1). Plist installed by the operator 2026-12-26; no admin step per upgrade now.
-- **Backup:** with the gateway held, `rsync -a` of `~/.hermes` minus checkout, `installs/`, `tools/`, logs and caches
-  (15 MB) to `~hermes/agora/upgrades/<stamp>/home`. Restore uses `-c --delete` (without `-c` a same-size file changed in
-  the same second is skipped; excluded folders survive `--delete`; tested on macOS openrsync).
-- **Review stop:** new/gone bundled skills or plugins keep the gateway held and wait for `continue` or `rollback`.
-  Any other failure after the hold rolls back automatically.
+- **Backup:** with the gateway held, a **full copy** of `~/.hermes` (checkout, `installs/`, `tools/` included; minus
+  logs and caches, ~3 GB) to `~hermes/agora/upgrades/<stamp>/home`, plus the Node link target; the last 2 are kept.
+  Why full: completion updates the one Python env in place (`installs/<key>`, 424 → 864 MB at v1.1.1), so a partial
+  copy would mean downgrading packages in place to go back. The v1.1.1 run used the earlier partial copy (15 MB).
+- **No automatic rollback** (operator 2026-12-26: fix forward; rollback is rare). Any failure after the hold stops the
+  routine with the gateway held and prints the restore command (`rsync -a -c --delete` of the copy, Node link, remove
+  the hold). `-c`: without it a same-size file changed in the same second is skipped; excluded folders survive
+  `--delete` (tested on macOS openrsync).
+- **Review stop:** new/gone bundled skills or plugins keep the gateway held and wait for `continue`.
 - **Smoke:** version string, endpoint check, Webapp 302, `hermes chat -Q -q` arithmetic (the answer must not be in the
   prompt: the first version passed on an error that echoed it), full verify incl. gateway under launchd.
 - **v1.0.0 → v1.1.1, 2026-12-26** (operator go-ahead; fixes GHSA-jhq9): 1 min 41 s end to end, no review items.
   Config schema 57 → 61, "no new settings to configure"; overlay unchanged by the migration; bundled
   `google-workspace` skill removed upstream. Terminal tool no longer sees `.env` secrets (checked: `OMLX_API_KEY` is
-  empty inside Hermes's terminal). Rollback not yet exercised (T-HERMES-09).
+  empty inside Hermes's terminal).
 - Updates run only when asked; overlay keeps `updates.check: false` and `plugins.auto_apply: false` (v1.1 default is
   true). Plugin update *checks* stay on (`auto_update_check_hours: 24`, operator 2026-12-26). Never click the Webapp's
   "Update available".

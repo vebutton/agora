@@ -42,3 +42,12 @@ def test_needs_review_only_for_new_or_gone_items():
     assert not ov.needs_review("PLUGIN   bundled bar is enabled, inventory says disabled")
     assert not ov.needs_review("PLUGIN   qqbot should be disabled but is enabled")
     assert not ov.needs_review("MISSING  cron.proactive")
+
+
+def test_restore_command_is_exact_and_releases_last():
+    cmd = up.restore_command("agora/upgrades/X")
+    assert cmd.startswith('rsync -a -c --delete ')
+    for d in up.BACKUP_EXCLUDES:
+        assert f"--exclude=/{d}/" in cmd
+    assert "hermes-agent" not in cmd and "installs" not in cmd  # full copy: checkout and envs come back too
+    assert cmd.endswith(f'rm -f "$HOME/{ov.GATEWAY_HOLD}"')

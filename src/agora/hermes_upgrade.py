@@ -1,10 +1,9 @@
-"""Hermes upgrade routine (D13, T-HERMES-08): plan, upgrade, roll back.
+"""Hermes upgrade routine (D13, T-HERMES-08): plan and upgrade. Fix forward; repair by hand if ever needed.
 
     uv run python -m agora.hermes_upgrade deploy-launcher        # wrapper + Node link on the host (once, and on change)
     uv run python -m agora.hermes_upgrade plan v1.1.1            # D13 step 1: what changes, from the release notes and the tree
     uv run python -m agora.hermes_upgrade run v1.1.1 --approved  # D11: only with the operator's go-ahead
     uv run python -m agora.hermes_upgrade continue               # after a review stop (new bundled skills/plugins)
-    uv run python -m agora.hermes_upgrade rollback               # back to the version before the last upgrade
     uv run python -m agora.hermes_upgrade status
 
 Never uses `hermes update` (the root-owned marker refuses it, and it can't target a pinned commit). Instead it does
@@ -13,10 +12,11 @@ completion tail (`hermes_cli/source_completion.py --finish-update`: launchers, P
 builds incl. the Webapp, config migration, skills sync).
 
 Sequence, with the gateway held (launch wrapper waits on ~/agora/gateway.hold, so nothing writes to the home):
-  hold -> back up ~/.hermes (minus checkout, envs, caches, logs) -> checkout -> completion -> Node link ->
-  overlay apply -> verify -> [review stop] -> release -> smoke -> version.lock.
-Any failure after the hold rolls back automatically: old checkout, restore the home copy, completion, Node link, release.
-A review stop (new or gone bundled skills/plugins) keeps the gateway held and waits for `continue` or `rollback`.
+  hold -> full copy of ~/.hermes (checkout, envs and tools included; minus logs and caches) -> checkout ->
+  completion -> Node link -> overlay apply -> verify -> [review stop] -> release -> smoke -> version.lock.
+No automatic rollback (operator 2026-12-26: fix forward). Any failure after the hold stops the routine with the
+gateway held (down), so a half-upgraded Hermes can't act, and prints the backup and the exact restore command.
+A review stop (new or gone bundled skills/plugins) also keeps the gateway held and waits for `continue`.
 State lives on the host in ~/agora/upgrades/<stamp>/state.json (~/agora/upgrades/current points at the latest).
 """
 
@@ -36,8 +36,10 @@ from agora import hermes_overlay as ov
 
 UPSTREAM = "NousResearch/hermes-agent"
 UPGRADES = "agora/upgrades"  # under the hermes home
-# Not backed up: rebuilt by checkout or completion, or disposable. Everything else in ~/.hermes is.
-BACKUP_EXCLUDES = ("hermes-agent", "installs", "tools", "logs", "cache", "audio_cache", "image_cache")
+# Full copy minus disposable folders: restoring it puts back the exact pre-upgrade install (code, envs, state), so a
+# manual repair never has to downgrade packages in place. ~3 GB; the last KEEP_BACKUPS are kept.
+BACKUP_EXCLUDES = ("logs", "cache", "audio_cache", "image_cache")
+KEEP_BACKUPS = 2
 STOP_TIMEOUT = 180    # SIGUSR1 drains: waits for a running turn
 START_TIMEOUT = 240   # first start after an upgrade can rebuild caches
 # The answer must not appear in the prompt: an error that echoes the prompt must not pass (it did, 2026-12-26).
@@ -212,19 +214,26 @@ def other_hermes_processes() -> list[str]:
     return [r for r in rows.splitlines() if r.strip() and gw not in r.split()[:2] and "gateway run" not in r]
 
 
+def restore_command(udir: str) -> str:
+    """What a person runs on the host as hermes to put the pre-upgrade install back exactly (gateway still held).
+    -c: compare checksums (rsync skips a same-size file changed within the same second otherwise)."""
+    excl = " ".join(f"--exclude=/{d}/" for d in BACKUP_EXCLUDES)
+    return (f'rsync -a -c --delete {excl} "$HOME/{udir}/home/" "$HOME/.hermes/" '
+            f'&& ln -sfn "$(readlink "$HOME/{udir}/node-link")" "$HOME/{ov.NODE_LINK}" '
+            f'&& rm -f "$HOME/{ov.GATEWAY_HOLD}"')
+
+
+def prune_backups() -> None:
+    ssh(f'cd "$HOME/{UPGRADES}" && ls -1d 2*/home 2>/dev/null | sort -r | tail -n +{KEEP_BACKUPS + 1} | '
+        'while read -r d; do rm -rf "$d"; done || true', check=False)
+
+
 def backup(udir: str) -> None:
     excl = " ".join(f"--exclude=/{d}/" for d in BACKUP_EXCLUDES)
-    ssh(f'set -e; mkdir -p "$HOME/$1/home"; rsync -a {excl} "$HOME/.hermes/" "$HOME/$1/home/"', udir)
+    ssh(f'set -e; mkdir -p "$HOME/$1/home"; rsync -a {excl} "$HOME/.hermes/" "$HOME/$1/home/"; '
+        f'ln -sfn "$(readlink "$HOME/{ov.NODE_LINK}")" "$HOME/$1/node-link"', udir, timeout=3600)
     size = out('du -sh "$HOME/$1/home" | cut -f1', udir)
     log(f"home backed up to ~/{udir}/home ({size})")
-
-
-def restore(udir: str) -> None:
-    # -c: compare checksums. Without it rsync skips a file changed within the same second at the same size.
-    # Excluded folders (checkout, envs, caches) are left alone on the receiver; --delete removes new files.
-    excl = " ".join(f"--exclude=/{d}/" for d in BACKUP_EXCLUDES)
-    ssh(f'set -e; [ -d "$HOME/$1/home" ]; rsync -a -c --delete {excl} "$HOME/$1/home/" "$HOME/.hermes/"', udir)
-    log(f"home restored from ~/{udir}/home")
 
 
 def checkout(commit: str) -> None:
@@ -329,8 +338,7 @@ def finish(st: dict) -> int:
         stage(st, "smoke")
         smoke(st["to_commit"])
     except (Failed, subprocess.TimeoutExpired) as e:
-        log(f"FAILED: {e}")
-        return rollback_flow(st, reason=str(e))
+        return stop_failed(st, str(e))
     installer_sha = out('cd "$1" && git show "$2:scripts/install.sh" | shasum -a 256 | cut -d" " -f1',
                         ov.read_lock()["install_dir"], st["to_commit"])
     ov.VERSION_LOCK.write_text(update_lock_text(ov.VERSION_LOCK.read_text(), {
@@ -338,38 +346,30 @@ def finish(st: dict) -> int:
         "installer": f"scripts/install.sh@{st['to_version']}", "installer_sha256": installer_sha,
         "installed": date.today().isoformat()}))
     stage(st, "done")
+    prune_backups()
     log(f"DONE: Hermes {st['to_version']} @ {st['to_commit'][:12]}; version.lock updated (commit it). "
         f"Backup kept at ~/{st['dir']}/home.")
     return 0
 
 
-def rollback_flow(st: dict, reason: str = "requested") -> int:
-    log(f"ROLLBACK to {st['from_version']} ({reason.splitlines()[0][:120]})")
-    st["rollback_reason"] = reason
+def stop_failed(st: dict, reason: str) -> int:
+    """No automatic rollback: hold the gateway, record, and tell a person how to repair (fix forward or restore)."""
+    st["error"] = reason
     try:
-        stage(st, "rolling-back")
         hold_and_stop()
-        checkout(st["from_commit"])
-        if st.get("backed_up"):
-            restore(st["dir"])
-        completion(st["dir"], "rollback")
-        ssh('ln -sfn "$1" "$HOME/$2"', st["from_node_link"], ov.NODE_LINK)
-        release_and_wait()
-        problems = ov.verify_problems(st["from_commit"])
-        if problems:
-            raise Failed("verify after rollback:\n  " + "\n  ".join(problems))
-        r = subprocess.run(["ssh", "-o", "BatchMode=yes", ov.HOST, "sh -s"],
-                           input=Path(ov.REPO, "shared/endpoint-check/check.sh").read_bytes(), capture_output=True)
-        if r.returncode != 0:
-            raise Failed("endpoint check after rollback failed:\n" + r.stdout.decode())
     except (Failed, subprocess.TimeoutExpired) as e:
-        st["rollback_error"] = str(e)
-        stage(st, "rollback-failed")
-        log(f"ROLLBACK FAILED: {e}\nThe gateway may still be held (~/{ov.GATEWAY_HOLD}). Backup: ~/{st['dir']}/home.")
-        return 2
-    stage(st, "rolled-back")
-    log(f"rolled back: Hermes {st['from_version']} @ {st['from_commit'][:12]}, verify and endpoint check pass")
-    return 1 if reason != "requested" else 0
+        st["hold_error"] = str(e)
+    stage(st, "failed")
+    msg = f"FAILED: {reason}\n\nThe gateway is held (down) so a half-upgraded Hermes can't act. Repair by hand:\n" \
+          f"  fix forward, then remove ~/{ov.GATEWAY_HOLD}; or\n"
+    if st.get("backed_up"):
+        msg += f"  restore the exact pre-upgrade install ({st['from_version']}), on the host as hermes:\n" \
+               f"    {restore_command(st['dir'])}\n" \
+               "  then set version.lock back (git checkout agents/hermes/version.lock) and run verify."
+    else:
+        msg += "  nothing was changed before the failure: remove the hold file."
+    log(msg)
+    return 1
 
 
 def cmd_plan(a: argparse.Namespace) -> int:
@@ -436,11 +436,10 @@ def cmd_run(a: argparse.Namespace) -> int:
         stage(st, "review")
         log("REVIEW STOP: the gateway stays held (down). New or gone bundled items:\n  " + str(r) +
             "\nDecide each (inventory keep list, overlay skills.disabled/plugins.disabled, or snapshot-bundled),"
-            "\nthen `continue`; or `rollback`.")
+            "\nthen `continue`. To give up instead, restore by hand:\n  " + restore_command(st["dir"]))
         return 3
     except (Failed, subprocess.TimeoutExpired) as e:
-        log(f"FAILED: {e}")
-        return rollback_flow(st, reason=str(e))
+        return stop_failed(st, str(e))
     return finish(st)
 
 
@@ -453,21 +452,9 @@ def cmd_continue(_: argparse.Namespace) -> int:
     except ReviewNeeded as r:
         log("still needs review:\n  " + str(r))
         return 3
-    except Failed as e:
-        log(f"FAILED: {e}")
-        return rollback_flow(st, reason=str(e))
+    except (Failed, subprocess.TimeoutExpired) as e:
+        return stop_failed(st, str(e))
     return finish(st)
-
-
-def cmd_rollback(_: argparse.Namespace) -> int:
-    st = load_state()
-    if st["stage"] in ("rolled-back", "aborted"):
-        raise SystemExit(f"last upgrade is already {st['stage']}")
-    if st["stage"] == "done":
-        ov.VERSION_LOCK.write_text(update_lock_text(ov.VERSION_LOCK.read_text(), {
-            "version": st["from_version"], "commit": st["from_commit"]}))
-        log("version.lock set back to the previous version (restore its other fields from git: git checkout -p)")
-    return rollback_flow(st)
 
 
 def cmd_status(_: argparse.Namespace) -> int:
@@ -501,7 +488,7 @@ def main(argv: list[str] | None = None) -> int:
         sp.set_defaults(fn=fn)
         if name == "run":
             sp.add_argument("--approved", action="store_true", help="the operator gave the go-ahead (D11)")
-    for name, fn in (("continue", cmd_continue), ("rollback", cmd_rollback), ("status", cmd_status),
+    for name, fn in (("continue", cmd_continue), ("status", cmd_status),
                      ("deploy-launcher", cmd_deploy_launcher)):
         sub.add_parser(name).set_defaults(fn=fn)
     a = p.parse_args(argv)

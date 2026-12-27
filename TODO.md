@@ -41,8 +41,8 @@
 - [x] T-HERMES-05 Point Hermes at the stable model alias and build the endpoint check (`shared/endpoint-check/`) (resolved 2026-12-11: Hermes on `agora-main` via the overlay; `shared/endpoint-check/check.sh` passes on the host, failure paths tested)
 - [x] T-HERMES-06 Create `agents/hermes/overlay/` and the tooling that applies and verifies it, including token and loop limits (resolved 2026-12-10: overlay + plan/apply/verify applied and passing; self-update blocked by root-owned marker, `hermes update --check` exits 2)
 - [x] T-HERMES-07 Hermes smoke test: chat, tool call, cron job, Qwen via alias (resolved 2026-12-16: all pass; toolsets and 40 bundled plugins trimmed via the overlay; v0.23.5 backup home deleted)
-- [x] T-HERMES-08 Upgrade routine (D13) with backup and automatic rollback, implemented for Hermes (resolved 2026-12-26: `agora.hermes_upgrade`; launch wrapper + Node link plist installed; v1.0.0 → v1.1.1 done with it, smoke passed; notes.md → "Upgrade routine")
-- [ ] T-HERMES-09 Practice upgrade and one rollback end to end, with the overlay reapplied (2026-12-26: upgrade half done for real, v1.0.0 → v1.1.1; rollback still to exercise)
+- [x] T-HERMES-08 Upgrade routine (D13) with backup, implemented for Hermes (resolved 2026-12-26: `agora.hermes_upgrade`; launch wrapper + Node link plist installed; v1.0.0 → v1.1.1 done with it, smoke passed; full-copy backup, no automatic rollback (fix forward, operator); notes.md → "Upgrade routine")
+- [x] T-HERMES-09 Practice upgrade end to end, with the overlay reapplied (resolved 2026-12-26: v1.0.0 → v1.1.1 for real. Rollback rehearsal dropped by the operator: fix forward, repair by hand from the full copy)
 - [ ] T-HERMES-10 Release and advisory watcher that alerts only on security fixes or wanted features (D10)
 - [x] T-HERMES-11 Re-pin Hermes to v1.0.0 by clean reinstall, re-baseline the config, recheck the overlay decisions (resolved 2026-12-10: v1.0.0 @ 2e0157dd, `baseline/config.v1.0.0.yaml`, decisions stand with deltas in agents/hermes/notes.md → "v1.0.0 re-pin")
 - [x] T-HERMES-12 Browser UI for Hermes from the operator's Macs over Tailscale (resolved 2026-12-16: gateway Webapp always on via `tailscale serve` :8443 with password sign-in; deprecated dashboard on demand via `scripts/hermes-dashboard.sh`)
@@ -171,7 +171,6 @@
   (notes.md → "Blocking self-update"). Marker created by the operator 2026-12-10; `--plan` reports "NOT updatable in place".
   Cosmetic: keys new to a section land after that section's trailing comments.
 
-- **T-HERMES-09:** rollback half still to do: `agora.hermes_upgrade rollback` (to v1.0.0, then `run v1.1.1` again).
 
 ### PIPE
 - **T-PIPE-02:** **next task** (operator 2026-12-23, ahead of T-HERMES-08). Resolves O1. Also settle how Hermes reads the

@@ -79,15 +79,15 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
 ### Track 1 — Hermes install and operations (HERMES)
 - **Objective:** Hermes installed under its own `hermes` account, pinned to one version,
   and kept alive by a LaunchDaemon. It reaches Qwen through the model alias, its
-  customisations are captured as an overlay, and Claude can upgrade it and roll it back on
-  demand with a smoke test.
-- **Status:** In progress. v1.0.0 pinned, overlay applied, gateway runs as a LaunchDaemon, smoke test passed, browser UI (Webapp) up. Upgrade routine (T-HERMES-08) next.
+  customisations are captured as an overlay, and Claude can upgrade it on demand with a smoke
+  test (fix forward; a failed upgrade stops with a full copy to restore by hand).
+- **Status:** In progress. v1.1.1 pinned (upgraded 2026-12-26 with the new routine, T-HERMES-08/09 done), overlay applied, gateway runs as a LaunchDaemon via agora's launch wrapper, Webapp up. Next: release watcher (T-HERMES-10).
 - **Depends on:** Nothing. This is the first track.
 
 ### Track 2 — Coding pipeline (PIPE)
 - **Objective:** OpenCode installed native under a `coder` account and pinned. A real
   Plane ticket flows Plane → Hermes → OpenCode → PR on GitHub, with status posted to Plane
-  and Discord. Together with Track 1's practice upgrade and rollback, this completes the v1
+  and Discord. Together with Track 1's practice upgrade, this completes the v1
   definition of done.
 - **Status:** In progress. T-PIPE-01 done (2026-12-18): `coder` account, OpenCode v2.6.4 pinned and update-locked,
   oMLX-only overlay, smoke test and verify pass. Next: T-PIPE-02 (how Hermes starts OpenCode), chosen 2026-12-23.
