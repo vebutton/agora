@@ -121,6 +121,11 @@
   - 2026-12-18: `agents/opencode/verify.sh`: 17 checks (pin, signer, symlink, overlay hashes, system policies owner/content,
     update lock, key presence, only model `omlx/agora-main`, no service running). 17/17 PASS. Closed.
 - [ ] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback)
+  - 2026-12-26: **waiting on Sage.** Operator: use Hermes's own mechanism for driving coding agents rather than a
+    custom one (an SSH dispatcher was proposed and rejected); LaunchDaemon effort is not a factor. Hermes ships an optional
+    `opencode` skill (terminal/process tools, `--attach`) that assumes same-account execution. Brief for Sage
+    (gitignored, `collateral/20261226-t-pipe-02-brief-for-sage.md`): native cross-account mechanism?
+    `--attach` execution side? serve auth handoff? branch transfer and referee location?
 - [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
 - [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)
 - [ ] T-PIPE-05 Pipeline smoke test with a dummy Plane ticket
@@ -219,7 +224,7 @@ Recurring work: no IDs, no checkboxes, tracked by last-run date.
 
 | Operation | Cadence / trigger | Last run | Notes |
 |---|---|---|---|
-| Release and advisory check (Hermes, OpenCode) | ~weekly | 2026-12-11 | **Overdue as of 2026-12-18** (OpenCode shipped 2.6.0–2.6.4 in two days; run at next session start). Alert only on security fix or wanted feature (D10). Never upgrade without go-ahead. Automated by T-HERMES-10. 2026-12-11: v1.0.1, v1.0.2 out, no security fixes, no action. Candidates for the T-HERMES-09 practice upgrade. |
+| Release and advisory check (Hermes, OpenCode) | ~weekly | 2026-12-26 | Alert only on security fix or wanted feature (D10). Never upgrade without go-ahead. Automated by T-HERMES-10. 2026-12-11: v1.0.1, v1.0.2 out, no security fixes. **2026-12-26: ALERT.** Hermes latest v1.1.1 (v1.0.3–v1.1.1 since). GHSA-jhq9-2fj9-wjvq (high, published 2026-12-16) affects our v1.0.0 pin: in password-gated mode (our Webapp) a cross-site GET to `/api/git/review/*` can truncate or overwrite any file `hermes` can write (`.env`, `config.yaml`, `auth.json`). The advisory says patched 1.0.1, the v1.1.0 notes list the fix. v1.1.0 also ships broader security hardening. Operator 2026-12-26: accept the risk, keep the current order (T-PIPE-02 before T-HERMES-08). OpenCode latest v2.6.7 (2.6.5–2.6.7 since): no security fixes; 2.6.7 removes the opt-in `env_secrets`/`idle_compaction`/`wait` experiments (unused here). Stay on 2.6.4. |
 
 ## 5. Unscheduled
 Ideas that came up but aren't committed work. No ID until promoted into a track.

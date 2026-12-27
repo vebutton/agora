@@ -36,6 +36,13 @@ agent:
 
 display:
   show_reasoning: false         # T-HERMES-07: Qwen's thinking text streamed above every answer
+  prompt_suggestions: false     # v1.1: next-prompt ghost text, one extra model request per turn (default true)
+
+goals:
+  max_turns: 20                 # v1.1 raised the default from 20 to 250; agent.max_turns is 60
+
+cron:
+  proactive: false              # v1.1: Hermes proposes its own scheduled jobs (default true)
 
 delegation:
   max_iterations: 30            # per subagent, operator-confirmed 2026-12-10; v1.0.0 default is unlimited (was 250)

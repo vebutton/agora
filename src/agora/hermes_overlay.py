@@ -52,6 +52,12 @@ UPDATE_MARKER = "/etc/hermes/image-provenance.json"
 # The gateway's LaunchDaemon (T-HERMES-04): installed copy must match the repo.
 DAEMON_PLIST = "/Library/LaunchDaemons/com.agora.hermes-gateway.plist"
 DAEMON_SOURCE = AGENT_DIR / "launchd" / "com.agora.hermes-gateway.plist"
+# The plist runs agora's launch wrapper (hold file for stop/start without admin, T-HERMES-08) and puts
+# Node on PATH through a symlink the upgrade routine retargets. Paths relative to the hermes home.
+WRAPPER_SOURCE = AGENT_DIR / "launchd" / "gateway-launch.sh"
+WRAPPER_REMOTE = "agora/bin/gateway-launch"
+NODE_LINK = "agora/node"
+GATEWAY_HOLD = "agora/gateway.hold"
 
 
 # --- YAML ----------------------------------------------------------------------
@@ -266,8 +272,8 @@ def file_changes() -> list[tuple[str, str, str | None, str]]:
     return changes
 
 
-def daemon_problems() -> list[str]:
-    """The installed LaunchDaemon matches the repo copy, and its gateway runs under launchd."""
+def daemon_problems(*, process: bool = True) -> list[str]:
+    """The installed LaunchDaemon, wrapper and Node link match the repo; with process, its gateway runs under launchd."""
     out = ssh('f=$1; [ -f "$f" ] || { echo missing; exit 0; }; stat -f "%Su %Lp" "$f"; cat "$f"', DAEMON_PLIST)
     if out.strip() == "missing":
         return [f"DAEMON   {DAEMON_PLIST} is not installed (operator admin step)"]
@@ -277,6 +283,16 @@ def daemon_problems() -> list[str]:
         problems.append(f"DAEMON   {DAEMON_PLIST} is '{owner_mode.strip()}', expected 'root 644'")
     if body != DAEMON_SOURCE.read_text():
         problems.append(f"DAEMON   installed plist differs from {DAEMON_SOURCE.relative_to(REPO)}")
+    wrapper = fetch_file(WRAPPER_REMOTE)
+    if wrapper is None:
+        problems.append(f"DAEMON   ~/{WRAPPER_REMOTE} is missing (deploy it: agora.hermes_upgrade deploy-launcher)")
+    elif wrapper != WRAPPER_SOURCE.read_text():
+        problems.append(f"DAEMON   ~/{WRAPPER_REMOTE} differs from {WRAPPER_SOURCE.relative_to(REPO)}")
+    node = ssh('l="$HOME/$1"; [ -L "$l" ] && [ -x "$l/bin/node" ] && readlink "$l" || echo BROKEN', NODE_LINK).strip()
+    if node == "BROKEN":
+        problems.append(f"DAEMON   ~/{NODE_LINK} is missing or has no bin/node")
+    if not process:
+        return problems
     ppids = ssh('ps -o ppid=,command= -U "$(id -u)" | grep -F "gateway run" | grep -v grep | '
                 'awk "{print \\$1}" || true').split()
     if not ppids:
@@ -317,6 +333,14 @@ def cmd_plan(_: argparse.Namespace) -> int:
 
 
 def cmd_apply(_: argparse.Namespace) -> int:
+    apply()
+    if gateway_running():
+        print("NOTE: the gateway is running; restart it for changes to take effect.")
+    return cmd_verify(_)
+
+
+def apply() -> None:
+    """Write the overlay (config merge + managed files) to the host. Raises SystemExit on failure."""
     current, sha, merged = build()
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     if not show_diff(current, merged):
@@ -326,18 +350,28 @@ def cmd_apply(_: argparse.Namespace) -> int:
                   stdin=merged.encode()).strip())
     for name, remote, _cur, wanted in file_changes():
         print(ssh(FILE_SCRIPT, remote, stamp, stdin=wanted.encode()).strip())
-    if gateway_running():
-        print("NOTE: the gateway is running; restart it for changes to take effect.")
-    return cmd_verify(_)
 
 
-def cmd_verify(_: argparse.Namespace) -> int:
+# Problems an upgrade can raise that need the operator's review rather than a rollback:
+# a new bundled skill or plugin, or one that's gone (D13 stops and asks; see agora.hermes_upgrade).
+REVIEW_PREFIXES = ("SKILL ", "PLUGIN   bundled ")
+
+
+def needs_review(problem: str) -> bool:
+    return problem.startswith(REVIEW_PREFIXES) and ("neither kept nor disabled" in problem
+                                                    or " is new " in problem or " is gone" in problem)
+
+
+def verify_problems(expected_commit: str | None = None, *, daemon: bool = True) -> list[str]:
+    """Everything verify checks. expected_commit defaults to version.lock's (an upgrade passes its target).
+    daemon=False skips the gateway-process check (an upgrade verifies while the gateway is held)."""
     problems: list[str] = []
 
     lock = read_lock()
+    expected = expected_commit or lock["commit"]
     head = ssh('git -C "$1" rev-parse HEAD && git -C "$1" status --porcelain', lock["install_dir"]).split("\n", 1)
-    if head[0].strip() != lock["commit"]:
-        problems.append(f"VERSION  checkout at {head[0].strip()[:12]}, version.lock says {lock['commit'][:12]}")
+    if head[0].strip() != expected:
+        problems.append(f"VERSION  checkout at {head[0].strip()[:12]}, expected {expected[:12]}")
     if len(head) > 1 and head[1].strip():
         problems.append("VERSION  checkout has local changes")
 
@@ -351,8 +385,13 @@ def cmd_verify(_: argparse.Namespace) -> int:
     problems += plugin_problems(host_plugins(), inv, overlay)
     problems += [f"FILE     ~/{remote} differs from overlay/{name}" for name, remote, _c, _w in file_changes()]
     problems += marker_problems()
-    problems += daemon_problems()
+    problems += daemon_problems(process=daemon)
+    return problems
 
+
+def cmd_verify(_: argparse.Namespace) -> int:
+    lock = read_lock()
+    problems = verify_problems()
     if problems:
         print("\n".join(problems))
         print(f"FAIL: {len(problems)} problem(s).")

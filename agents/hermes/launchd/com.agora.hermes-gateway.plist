@@ -13,7 +13,11 @@
   Differences from upstream: system domain (not per-user); no osascript wrapper
   (only needed for LAN connects under Local Network Privacy; loopback is exempt,
   re-check for the tailnet in Track 2); logs separate from Hermes's own gateway.log.
-  The Node path carries a version: update it when an upgrade changes ~/.hermes/tools.
+  T-HERMES-08: runs agora's launch wrapper (agents/hermes/launchd/gateway-launch.sh, deployed to
+  ~hermes/agora/bin/gateway-launch), which waits while ~hermes/agora/gateway.hold exists and then
+  execs `hermes gateway run external-supervisor`. That lets the upgrade routine stop and start the
+  gateway as hermes, without admin. Node is on PATH through ~hermes/agora/node, a symlink to the
+  versioned folder in ~/.hermes/tools that the upgrade routine retargets: no plist change per upgrade.
 -->
 <plist version="1.0">
 <dict>
@@ -27,10 +31,8 @@
 
     <key>ProgramArguments</key>
     <array>
-        <string>/Users/hermes/.local/bin/hermes</string>
-        <string>gateway</string>
-        <string>run</string>
-        <string>--external-supervisor</string>
+        <string>/bin/sh</string>
+        <string>/Users/hermes/agora/bin/gateway-launch</string>
     </array>
 
     <key>WorkingDirectory</key>
@@ -51,7 +53,7 @@
         <key>HERMES_SUPERVISED_CHILD</key>
         <string>1</string>
         <key>PATH</key>
-        <string>/Users/hermes/.local/bin:/Users/hermes/.hermes/hermes-agent/.hermes/bin:/Users/hermes/.hermes/tools/node-26.12.1-darwin-arm64/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <string>/Users/hermes/.local/bin:/Users/hermes/.hermes/hermes-agent/.hermes/bin:/Users/hermes/agora/node/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
     </dict>
 
     <key>RunAtLoad</key>
