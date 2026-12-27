@@ -237,6 +237,11 @@ Recurring work: no IDs, no checkboxes, tracked by last-run date.
 
 ## 5. Unscheduled
 Ideas that came up but aren't committed work. No ID until promoted into a track.
+- **Post the upstream issue** (operator 2026-12-27): Webapp redials an agent-only SSH machine as a secondary gateway
+  forever. Draft (gitignored): `collateral/20261227-upstream-issue-webapp-machine-redial.md`; fill in the browser line,
+  operator reviews the final text, then file (operator or `gh issue create`). Related upstream: #134197.
+- **Find a Hermes bug-triage bot** (operator 2026-12-27, later): OpenClaw had a Discord AI you could ask about a bug
+  and it would triage it. Check whether Hermes/Nous has an equivalent (Discord or elsewhere) before filing upstream issues.
 - Self-hosted Git (Forgejo/Gitea) (O4). Leaning VPS beside Plane (always reachable, easier backup) over the LLM host (fast and private, but down with the LLM host).
 - A review step (e.g. Claude reviewing PRs) in front of the operator's merge (O7).
 - Second agent: Pi or another (O8). Triggers extracting shared pieces (D18).
