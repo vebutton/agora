@@ -153,6 +153,11 @@
     read `coder <coder@Studio.local>` (would publish the hostname on GitHub): set a pipeline identity, T-PIPE-04;
     (b) provenance can come from the run's `.jsonl` (OpenCode's tool calls), T-PIPE-05; (c) cron turns have their own
     `HERMES_CRON_TIMEOUT` (600 s default, seems inactivity-based): test a long run from cron before relying on it.
+  - 2026-12-27: **git handoff mechanism tested** (proposed design, why and details: `agents/hermes/notes.md` → "Git
+    handoff"). Hermes keeps a bare clone, `git fetch`es the task branch from `coder` over the `coder-local` key (new
+    `~hermes/.ssh/config` alias), checks the tip equals the tested SHA, pushes that SHA by name. Fetch, SHA mismatch
+    and push-by-SHA (to a local stand-in) all worked. Left: make the alias overlay-managed and verified; add the
+    handoff to the skill or a separate skill; decide the clone location and the GitHub push side at T-PIPE-04.
   - 2026-12-26 (earlier): **waiting on research.** Operator: use Hermes's own mechanism for driving coding agents rather than a
     custom one (an SSH dispatcher was proposed and rejected); LaunchDaemon effort is not a factor. Hermes ships an optional
     `opencode` skill (terminal/process tools, `--attach`) that assumes same-account execution. Brief for Sage
@@ -165,6 +170,9 @@
     task, compare the files changed in its commits with the edits in OpenCode's session record and record who wrote them
     (OpenCode / Hermes / mixed). Report it, don't fail on it.
 - [ ] T-PIPE-06 First real workload ticket → PR → Discord update (closes v1 together with T-HERMES-09)
+  - With v1: a shareable **"how it works"** write-up of the whole pipeline (operator 2026-12-27: memory of how the pieces fit
+    fades). Must include the git handoff and *why* it's a bare clone (`agents/hermes/notes.md` → "Git handoff"), plus the
+    reasoning behind the other T-PIPE-02 decisions, not only the steps.
 
 ## 2. Item detail
 

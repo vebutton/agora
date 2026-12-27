@@ -224,6 +224,23 @@ sequence). Never `hermes update`: the marker refuses it and it can't target a pi
   driving in a pty (`process submit`, Ctrl-C), `--attach`/`--variant`, cloud provider/auth steps, parallel runs (v1 queues
   one at a time, Q-B7), `opencode pr` review (a review step is Unscheduled). Hermes limits that shaped it: `terminal`
   foreground timeout 180 s (`TERMINAL_TIMEOUT`, max 600 `TERMINAL_MAX_FOREGROUND_TIMEOUT`), `process wait` clamped to it.
+- **Git handoff: Hermes's bare clone** (proposed, mechanism tested 2026-12-27 on the scratch repo; final shape at T-PIPE-04).
+  *Why:* `coder` holds no tokens (D19/D20; OpenCode runs `--auto`, allow-all until T-PIPE-03), so the push to GitHub happens
+  from `hermes`, which holds the token, and `hermes` needs its own copy of the commits. Hermes never runs application code as
+  `hermes`, so that copy is **bare** (history only, no checked-out files): there is nothing in `~hermes` to build, test or
+  run by accident, and nothing for Hermes to edit, so code changes go through OpenCode on `coder` (keeps provenance
+  honest). `git log`/`show`/`diff` still work, and hooks never come from fetched content. Hermes pushes the
+  referee-tested SHA by name, so a later commit on `coder` never reaches GitHub. Rejected: `coder` pushing (a token
+  where `--auto` OpenCode can reach it), a full clone in `~hermes` (runnable source in the account holding every token),
+  bundles or file copies between accounts (custom glue; a fetch over the existing key is plain git).
+  *Flow:* OpenCode commits on `task/<task>` on `coder` → referee tests there and records the SHA → Hermes `git fetch coder`
+  over the `coder-local` key → tip must equal the tested SHA, else stop and report → `git push <github> "${sha}:refs/heads/task/<task>"`
+  → PR. *As tested:* `~hermes/.ssh/config` alias `coder-local` (HostName localhost, User coder, the machine key,
+  IdentitiesOnly, BatchMode, StrictHostKeyChecking yes); `~hermes/work/repos/scratch.git` = `git clone --bare
+  coder-local:work/repos/scratch`, origin renamed `coder`, fetch refspec `+refs/heads/*:refs/remotes/coder/*`. The key's
+  `authorized_keys` restrictions let git's fetch through. A late commit on `coder` made the SHA check fail as it should,
+  and pushing the tested SHA to a local stand-in carried only that commit. **zsh pitfall:** `hermes`'s login shell is zsh,
+  where `"$sha:refs/..."` applies the `:r` modifier; write `"${sha}:refs/..."`.
 - **Webapp quirk (upstream):** machines and remote gateways share one registry, so every open Webapp tab dials `coder-local`
   as a secondary gateway every 3–4 s (`apps/desktop/src/store/gateway.ts`), logging "Gateway relay socket to coder-local
   refused before dialing: Hermes is not installed on the remote host". That error doesn't park the retry. Each attempt is a
