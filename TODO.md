@@ -180,6 +180,12 @@
     `--attach` execution side? serve auth handoff? branch transfer and referee location?
 - [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
 - [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)
+  - 2026-12-27: **D22 token-free pieces done.** `coder`'s git identity = the operator's (gitignored `agents/opencode/
+    overlay/config.local.yaml`, `user.useConfigOnly`); `agora-attribute` on `coder` rewrites task commits with the
+    `Assisted-by: OpenCode <ver>:<served model folder>` trailer (model from oMLX's alias mapping, confirmed in its server
+    log), and `--check` is the referee's rule (stand-in referee calls it). Skill v0.4.0 step 5; verify 22/22; e2e from
+    cron passes (SMOKE-3; `agents/hermes/notes.md`). Left: PAT (vault → push-env), `main` ruleset check, push + PR body,
+    Plane and Discord.
 - [ ] T-PIPE-05 Pipeline smoke test with a dummy Plane ticket
   - Referee gates on the tests at the exact SHA, run as `coder`. Add a **provenance metric** (decision 2026-12-27): for each
     task, compare the files changed in its commits with the edits in OpenCode's session record and record who wrote them

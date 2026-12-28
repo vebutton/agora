@@ -1,0 +1,7 @@
+# Copy to config.local.yaml (gitignored) and fill in. Host-specific or personal values for the coder account.
+# Applied by hand (agents/opencode/notes.md → "Commit attribution") and checked by agents/opencode/verify.sh.
+
+git:
+  # D22: pipeline commits are authored as the operator. Use the same name and email as the operator's own commits.
+  user_name: "<name>"
+  user_email: "<email>"

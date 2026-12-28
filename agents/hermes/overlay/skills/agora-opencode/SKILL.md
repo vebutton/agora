@@ -1,7 +1,7 @@
 ---
 name: agora-opencode
 description: "Hand coding work to OpenCode on the coder-local machine: start, resume and report a run."
-version: 0.3.0
+version: 0.4.0
 author: agora
 license: MIT
 platforms: [macos]
@@ -98,8 +98,19 @@ It lists each OpenCode tool call (tool, exit code, command or file), the step co
 step ended, and OpenCode's last words. A last text that announces a next step ("Running N=3.") with no tool call after
 it means OpenCode stopped part-way.
 
+If the run left new commits, set their attribution (every time, before step 6 and before the referee):
+
+```
+terminal(device="coder-local", command="/Users/coder/.local/bin/agora-attribute ~/work/tasks/<task> <base> ~/work/runs/<task>")
+```
+
+It rewrites the task's commits so the author is the operator and each ends with
+`Assisted-by: OpenCode <version>:<model oMLX served>`, then checks them. It must end with `ATTRIBUTED <sha>`: that
+SHA is now the task's commit, and the earlier SHAs no longer exist. If it ends with a `FAIL` line, the task is not
+attributed and the referee will reject it: report the failure lines; never edit commit messages or authors yourself, and never add the trailer by hand.
+
 **6. Record and report.** On the ticket (and its Discord thread), record: run number, OpenCode session id, exit code,
-the new commit SHA (`git rev-parse HEAD` in the worktree), the commit list, and the summary's tool-call list
+the attributed commit SHA (from `ATTRIBUTED`), the commit list, and the summary's tool-call list
 (include it in full in your report, so a reviewer can see what OpenCode did without opening its log). Report concrete outcomes: files
 changed, whether OpenCode says the tests passed, anything left undone. The referee's result decides whether the task
 is done, not OpenCode's own claim.
@@ -135,5 +146,8 @@ is, push that SHA by name, never the branch: `git push <remote> "${sha}:refs/hea
   start a follow-up run with `--session <id>` and a prompt that says what is done and what is left.
 - Without `--standalone` it starts a shared background server; never leave one running.
 - Nothing from your environment reaches coder-local; put anything OpenCode needs in the prompt file.
+- After a follow-up run adds commits, run `agora-attribute` again: it covers every commit since the base, using all
+  the task's run files. Never amend, rebase or commit in the worktree yourself; the referee rejects commits without
+  the operator as author or without the trailer.
 - Shell variables before a colon need braces: write `"${sha}:refs/..."`. In zsh, `"$sha:r..."` applies the `:r`
   modifier and mangles the refspec.

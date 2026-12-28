@@ -258,6 +258,11 @@ sequence). Never `hermes update`: the marker refuses it and it can't target a pi
   tip = tested SHA). Hermes's report included the full `agora-run-summary` tool-call list and the referee output.
   Checked independently: one commit touching only `Sources/SmokeKit/RomanNumeral.swift`, referee worktree removed.
   `swift test` works as `coder` over the machine SSH session.
+- **Attribution in the e2e run** (tested 2026-12-27, cron `agora-e2e-attribution`, ~80 s, skill v0.4.0, SMOKE-3):
+  OpenCode committed `9158a16`. `agora-attribute` saw 10 completions by the served folder in the run window and
+  rewrote it to `24daf06` (author and committer the operator, `Assisted-by: OpenCode 2.6.4:Qwen3.8-Flash-Next-oQ4e-mtp`).
+  The referee passed 8/8, including the attribution check, then `TESTED 24daf06`, and step 7's fetched tip equalled it.
+  Checked in Hermes's bare copy: the pre-rewrite commit never reached it.
 - **Reviewing sessions:** the dashboard's Sessions page lists every source (chat, cron, one-shot CLI) with full
   transcripts. The Webapp's Chats list shows only Webapp-started chats (others only via search) and condenses tool
   activity. Neither shows OpenCode's own session; the skill's step 5 summary puts OpenCode's tool calls into Hermes's

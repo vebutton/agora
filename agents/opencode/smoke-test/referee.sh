@@ -20,6 +20,10 @@ n=$(git rev-list --count "$base..$sha")
 [ "$n" -ge 1 ] && ok "$n commit(s) since base" || bad "commits since base" "none"
 git diff --quiet "$base" "$sha" -- Package.swift Tests tasks && ok "Package.swift, Tests/, tasks/ unchanged" \
   || bad "Package.swift, Tests/, tasks/ unchanged" "$(git diff --name-only "$base" "$sha" -- Package.swift Tests tasks | tr '\n' ' ')"
+# D22 attribution: identity and Assisted-by trailer on every task commit (rules live in agora-attribute).
+att=$("$HOME/.local/bin/agora-attribute" --check "$wt" "$base" "$sha" 2>&1)
+[ $? -eq 0 ] && ok "attribution (D22): $(printf '%s\n' "$att" | grep -c '^PASS') checks" \
+  || bad "attribution (D22)" "$(printf '%s\n' "$att" | grep '^FAIL' | head -3 | tr '\n' ' ')"
 outside=$(git diff --name-only "$base" "$sha" | grep -v '^Sources/' || true)
 [ -z "$outside" ] && ok "only Sources/ changed: $(git diff --name-only "$base" "$sha" | tr '\n' ' ')" \
   || bad "only Sources/ changed" "also: $(printf '%s ' $outside)"
