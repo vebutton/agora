@@ -41,15 +41,16 @@
 - [x] T-HERMES-05 Point Hermes at the stable model alias and build the endpoint check (`shared/endpoint-check/`) (resolved 2026-12-11: Hermes on `agora-main` via the overlay; `shared/endpoint-check/check.sh` passes on the host, failure paths tested)
 - [x] T-HERMES-06 Create `agents/hermes/overlay/` and the tooling that applies and verifies it, including token and loop limits (resolved 2026-12-10: overlay + plan/apply/verify applied and passing; self-update blocked by root-owned marker, `hermes update --check` exits 2)
 - [x] T-HERMES-07 Hermes smoke test: chat, tool call, cron job, Qwen via alias (resolved 2026-12-16: all pass; toolsets and 40 bundled plugins trimmed via the overlay; v0.23.5 backup home deleted)
-- [ ] T-HERMES-08 Upgrade routine (D13) with backup and automatic rollback, implemented for Hermes
-- [ ] T-HERMES-09 Practice upgrade and one rollback end to end, with the overlay reapplied
+- [x] T-HERMES-08 Upgrade routine (D13) with backup, implemented for Hermes (resolved 2026-12-26: `agora.hermes_upgrade`; launch wrapper + Node link plist installed; v1.0.0 → v1.1.1 done with it, smoke passed; full-copy backup, no automatic rollback (fix forward, operator); notes.md → "Upgrade routine")
+- [x] T-HERMES-09 Practice upgrade end to end, with the overlay reapplied (resolved 2026-12-26: v1.0.0 → v1.1.1 for real. Rollback rehearsal dropped by the operator: fix forward, repair by hand from the full copy)
 - [ ] T-HERMES-10 Release and advisory watcher that alerts only on security fixes or wanted features (D10)
 - [x] T-HERMES-11 Re-pin Hermes to v1.0.0 by clean reinstall, re-baseline the config, recheck the overlay decisions (resolved 2026-12-10: v1.0.0 @ 2e0157dd, `baseline/config.v1.0.0.yaml`, decisions stand with deltas in agents/hermes/notes.md → "v1.0.0 re-pin")
 - [x] T-HERMES-12 Browser UI for Hermes from the operator's Macs over Tailscale (resolved 2026-12-16: gateway Webapp always on via `tailscale serve` :8443 with password sign-in; deprecated dashboard on demand via `scripts/hermes-dashboard.sh`)
+- [ ] T-HERMES-13 Revisit `hermes backup` / `hermes import` as the native backup and restore for the upgrade routine (today: agora's rsync copy of `~/.hermes`, operator 2026-12-26)
 
 ### PIPE — Track 2: Coding pipeline
 - [x] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/` (resolved 2026-12-18: `coder` account verified 13/13; OpenCode v2.6.4 pinned by binary sha256, self-update locked; overlay: oMLX the only provider via user + root-owned system policies; smoke test 10/10; `agents/opencode/verify.sh` 17/17)
-- [ ] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback)
+- [x] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback) (resolved 2026-12-27: SSH machine `coder-local` + own `agora-opencode` skill, git handoff via bare clone; e2e and reboot tests pass)
 - [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
 - [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)
 - [ ] T-PIPE-05 Pipeline smoke test with a dummy Plane ticket
@@ -63,7 +64,7 @@
   the operator 2026-12-11 in the system domain. Gateway runs as `hermes` under launchd; a chat through it
   works; verify checks the installed plist and the launchd parent. Reboot test passed 2026-12-11. After a
   restart the host waits for a FileVault unlock (operator: UPS, KVM, Tailscale; not a major constraint); first reply after boot ~22 s (model load). Re-check Local Network Privacy for the tailnet in
-  Track 2. The plist PATH carries the Node version: T-HERMES-08 must update it on upgrades.
+  Track 2. Since 2026-12-26 the plist runs agora's launch wrapper and takes Node from `~hermes/agora/node` (T-HERMES-08).
 - **T-HERMES-05 (closed):** run the check with `ssh agora-hermes-ts sh -s < shared/endpoint-check/check.sh`
   (settings via `ENDPOINT_*` env vars, e.g. for `coder` later). It checks: reachable, no-key refused, alias
   listed, a completion returns text (512 tokens of room: the model reasons first; at 20 it returns none).
@@ -85,14 +86,13 @@
   image backends. `ddgs` isn't installed, so `web` uses the keyless ring (exa, parallel, firecrawl, keenable:
   anonymous public tiers, queries leave the tailnet; operator accepted 2026-12-16). Plugin changes reach the
   running gateway's platform adapters only at its next restart (all disabled ones are unconfigured anyway).
-  **Open, small:** `security-guidance` left off pending the operator's call. It only scans Hermes's own
-  `write_file`/`patch`, not OpenCode's edits, so its value depends on T-PIPE-02's design.
+  **Resolved 2026-12-27 (operator):** `security-guidance` enabled in warn mode (never block). It only scans Hermes's
+  own `write_file`/`patch`/`skill_manage`, not OpenCode's edits; the referee scans task diffs instead (T-PIPE-05).
   `ntfy-platform` kept but inert: it is two-way (topic messages become Hermes turns), so on public ntfy.sh it
   needs a private topic + read token, or a self-hosted server, before it is configured.
-- **T-HERMES-08:** can't use `hermes update`: the update marker (T-HERMES-06) refuses it. Check out the
-  new SHA in the checkout and rebuild the env ourselves; find out what `hermes update` runs after the pull.
-  Also rebuild the Webapp bundle (`hermes webapp --build-only`, ~35 s; `apps/desktop/dist-webapp`) and
-  restart the gateway, or the Webapp serves a stale or missing bundle (T-HERMES-12).
+- **T-HERMES-08 (closed 2026-12-26):** checkout + Hermes's own completion tail (`source_completion.py
+  --finish-update`, which also rebuilds the Webapp), gateway held by the launch wrapper. Details: notes.md →
+  "Upgrade routine".
 - **T-HERMES-12 (closed 2026-12-16):** `hermes dashboard` turned out deprecated in v1.0.0 (replaced by the
   gateway Webapp), so: **Webapp always on** (part of the gateway, no extra daemon): overlay `webapp.enabled`,
   loopback 127.0.0.1:9120; `webapp.public_url` (the tailnet URL, in the gitignored `overlay/config.local.yaml`,
@@ -120,11 +120,112 @@
     referee re-ran `swift test` on golden tests, all messages from `omlx`). Details in `agents/opencode/notes.md`.
   - 2026-12-18: `agents/opencode/verify.sh`: 17 checks (pin, signer, symlink, overlay hashes, system policies owner/content,
     update lock, key presence, only model `omlx/agora-main`, no service running). 17/17 PASS. Closed.
-- [ ] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback)
+- [x] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback) (resolved 2026-12-27: SSH machine `coder-local` + own `agora-opencode` skill, git handoff via bare clone; e2e and reboot tests pass)
+  - 2026-12-26: research answer received (digest `docs/research-answers.md` → "T-PIPE-02 follow-up"): **option C**,
+    Hermes v1.1's own SSH machines (`hermes machines add coder-local coder@localhost`), OpenCode run as `coder` per call,
+    referee as `coder`, Hermes fetches the branch over git+SSH and pushes the tested SHA. Needs Hermes ≥ v1.1 (done).
+  - 2026-12-27: **wiring done, main risk retired.** Hermes key `~hermes/.ssh/coder-local-ed25519` (no passphrase: machine SSH
+    runs `BatchMode`), restricted line in `coder`'s `authorized_keys` (`from=127.0.0.1,::1`, no forwarding, `no-user-rc`),
+    localhost host key pinned (matches the tailnet fingerprint), `hermes machines add coder-local … --key …` `[agent:on]`.
+    Tested: chat and a gateway cron job run `device="coder-local"` as `coder` and plain calls as `hermes`; `opencode run
+    --standalone --auto --archived --format json` over Hermes's key exits 0 with a `sessionID`. Details: notes.md →
+    "SSH machine coder-local". **Held by operator for later:** local 2.x `opencode` skill, `approvals.tools` narrow deny
+    rules, verify checks for the machine/key/authorized_keys. Then: git remote to `coder`'s repo, end-to-end with the
+    smoke fixture driven by Hermes, reboot test.
+  - 2026-12-27 decisions (operator): **(1) skill:** our own `agora-opencode` skill shipped by the overlay (deployed by
+    apply, hash-checked by verify, listed in inventory), not upstream's `opencode` (stale 1.x flags, same-account, drives
+    the TUI). Scope: start, resume and report OpenCode only (referee and git fetch/push separate). OpenCode via a stable
+    symlink `~coder/.local/bin/opencode` → pinned version. Per-run cap 900 s until O2 (T-PIPE-03). One `opencode run
+    --session <id>` per step, not the TUI. **(2) no `approvals.tools` rules.** File-tool rules can't tell coding from
+    other writes and would hobble Hermes; the application's code only lives on `coder`, and only the referee-tested SHA
+    is pushed. Hermes-written code is monitored, not blocked: provenance (who wrote each changed file) is a metric
+    (T-PIPE-05). Revisit `coder-local` deny rules only if Hermes coding on `coder` shows up in practice.
+    **(3) verify (done 2026-12-27):** expected values in `agents/hermes/overlay/machines.yaml` (public only).
+    `agora.hermes_overlay verify`: registry entry fields, key mode 600 + fingerprint, localhost ED25519 host key in
+    `known_hosts`, live hop (`id -un` = coder, `~coder/.local/bin/opencode --version` = OpenCode pin, StrictHostKeyChecking=yes).
+    `agents/opencode/verify.sh`: exactly one `authorized_keys` line for Hermes's key, with the recorded options (18 checks).
+  - 2026-12-27: **`agora-opencode` skill written and deployed** (`overlay/skills/agora-opencode/SKILL.md`, a managed file;
+    listed in inventory). Background run with output, stderr and exit code in files on `coder` (`~/work/runs/<task>/<n>.*`),
+    because `terminal` cuts foreground calls at 180 s (max 600) and a gateway restart would lose the process handle;
+    `process wait` in 180 s steps. Tested: a one-shot Hermes chat followed it end to end on a scratch repo (`~/work/repos/
+    scratch`, bare origin `~/work/scratch-origin.git`, kept for the git step): worktree, prompt file, background run, exit 0,
+    session id, commit by OpenCode's own `write` + git (29 s). **Gaps found:** (a) `coder` has no git identity, so commits
+    read `coder <coder@Studio.local>` (would publish the hostname on GitHub): set a pipeline identity, T-PIPE-04;
+    (b) provenance can come from the run's `.jsonl` (OpenCode's tool calls), T-PIPE-05; (c) cron turns have their own
+    `HERMES_CRON_TIMEOUT` (600 s default, seems inactivity-based): test a long run from cron before relying on it.
+  - 2026-12-27: **git handoff mechanism tested** (proposed design, why and details: `agents/hermes/notes.md` → "Git
+    handoff"). Hermes keeps a bare clone, `git fetch`es the task branch from `coder` over the `coder-local` key (new
+    `~hermes/.ssh/config` alias), checks the tip equals the tested SHA, pushes that SHA by name. Fetch, SHA mismatch
+    and push-by-SHA (to a local stand-in) all worked. Then: the alias is overlay-managed (`overlay/ssh/config`) and
+    verify logs in through it; skill v0.2.0 step 7 does the handoff, tested through Hermes (match, and a late commit →
+    mismatch, nothing pushed). Left for T-PIPE-04: the GitHub push side, clone location (now `~hermes/work/repos/
+    <repo>.git`), coder's git identity.
+  - 2026-12-27: **long run from cron passed** (gap (c) closed). The cron limit is inactivity-based; a 660 s cron turn
+    with two OpenCode runs completed. OpenCode can exit 0 mid-task (Qwen ended a turn without the tool call): caught by
+    the no-commit rule and recovered with `--session`; pitfall added to the skill (v0.2.1). Feeds T-PIPE-03 (stuck
+    and loop detection) and the referee (T-PIPE-05): never trust the exit code alone.
+  - 2026-12-27: **end-to-end run passed** (smoke fixture, cron, ~70 s): skill steps 0–6 → stand-in referee 7/7 →
+    step 7 handoff, tip = tested SHA. Skill v0.3.0 adds an OpenCode activity summary to the report (`agora-run-summary`
+    on `coder`, in the OpenCode overlay, verify-checked) so dashboard sessions show what OpenCode did.
+    **Left for T-PIPE-02:** reboot test (operator: reboot + FileVault unlock), then the `security-guidance` decision.
+  - 2026-12-27: **reboot test passed.** Operator rebooted and unlocked FileVault, nobody logged in. At 42 s uptime: Hermes
+    verify OK (daemon running, live hop to `coder`), endpoint check OK (first completion 21 s, cold model), OpenCode verify
+    19/19. A cron job created after the reboot ran the full end-to-end again (SMOKE-2, ~80 s): referee 7/7, tip = tested
+    SHA `709399b`. Then `security-guidance` enabled in warn mode (tested: a write containing `eval(` got the
+    warning back). **T-PIPE-02 closed.**
+  - 2026-12-26 (earlier): **waiting on research.** Operator: use Hermes's own mechanism for driving coding agents rather than a
+    custom one (an SSH dispatcher was proposed and rejected); LaunchDaemon effort is not a factor. Hermes ships an optional
+    `opencode` skill (terminal/process tools, `--attach`) that assumes same-account execution. Brief for Sage
+    (gitignored, `collateral/20261226-t-pipe-02-brief-for-sage.md`): native cross-account mechanism?
+    `--attach` execution side? serve auth handoff? branch transfer and referee location?
 - [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
 - [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)
+  - 2026-12-27: **D22 token-free pieces done.** `coder`'s git identity = the operator's (gitignored `agents/opencode/
+    overlay/config.local.yaml`, `user.useConfigOnly`); `agora-attribute` on `coder` rewrites task commits with the
+    `Assisted-by: OpenCode <ver>:<served model folder>` trailer (model from oMLX's alias mapping, confirmed in its server
+    log), and `--check` is the referee's rule (stand-in referee calls it). Skill v0.4.0 step 5; verify 22/22; e2e from
+    cron passes (SMOKE-3; `agents/hermes/notes.md`). Left: PAT (vault → push-env), `main` ruleset check, push + PR body,
+    Plane and Discord.
+  - 2026-12-28: **PAT delivered.** Operator's fine-grained PAT, expires 2027-12-28, repo `agora-sandbox` only (the test
+    repo), as `GITHUB_TOKEN` in `~hermes/.hermes/.env` (template `.env.local.example`). Probed with requests that create
+    nothing: sandbox Contents and Pull requests write accepted (422 on invalid input), Administration refused; every other
+    repo refused (403). The first probe caught Contents left read-only (operator fixed). Never pass the token in argv
+    (`git -c credential.helper=…` included): the push step needs a helper that reads it from the file.
+    `agora-sandbox` `main` (classic protection): PR required, 0 approvals, no force-push or deletion, signatures off; gap:
+    admins can bypass (`enforce_admins` off) — proposed to turn on. Hermes has no `gh` CLI (use the API or install it).
+  - 2026-12-28: **`gh` v2.108.0 pinned for `hermes`** (native route for the bundled `github` skill; Hermes strips
+    `GITHUB_TOKEN` from commands by design, so env passthrough can't work). Logged in from the `.env` token into gh's
+    file store, `gh auth setup-git`; verify checks it (`GH` lines). Tested from cron. Next: push by SHA from the bare
+    copy + PR via the `github` skill on agora-sandbox (and a refused push to `main`); our skill: never merge.
+  - 2026-12-28: **admin bypass off on `agora-sandbox` `main`** (`enforce_admins` on, operator go-ahead). Rules now also
+    bind the operator (and Claude via the operator's login): no direct push, force-push or delete; PR merges unchanged
+    (0 approvals, no checks). It does not stop the token merging a PR: "Hermes never merges" is a skill rule, not
+    GitHub-enforceable (a required approval would block the operator too, as PR author). Apply the same to each
+    project repo when it's added to the PAT.
+  - 2026-12-28: **first GitHub round trip passed** (SBX-1 on agora-sandbox, PR #2; `agents/hermes/notes.md` → "GitHub
+    access"). Skill v0.5.0: step 7 pushes the tested SHA by name, step 8 opens the PR with `gh`, never merge/push `main`.
+    `agora-attribute` now rewrites only unattributed commits (follow-up pushes stay fast-forward). `coder` clones
+    public repos from GitHub without credentials. Protection: a commit in no PR is refused; pushing a PR's head to
+    `main` merges it (my test merged PR #2 that way). Open: private repos (`coder` can't clone without a token);
+    sandbox reset (the fixture task is now done on `main`); Plane and Discord.
+  - 2026-12-28: **next order agreed** (operator): the operator creates the first workload's repo (**public**) and adds it
+    to the PAT; Claude sets `enforce_admins` on its `main` and reads its protection; first workload task the SBX-1 way;
+    then Plane intake/status, then Discord. Private-repo access only if a workload goes private. `coder` has Xcode 27.3
+    (`xcodebuild` works) for the menu bar app.
 - [ ] T-PIPE-05 Pipeline smoke test with a dummy Plane ticket
+  - Referee gates on the tests at the exact SHA, run as `coder`. Add a **provenance metric** (decision 2026-12-27): for each
+    task, compare the files changed in its commits with the edits in OpenCode's session record and record who wrote them
+    (OpenCode / Hermes / mixed). Report it, don't fail on it.
+  - **Security-pattern scan of the task diff** (decision 2026-12-27): run the `security-guidance` plugin's rule set
+    (25 rules, Apache-2.0, `plugins/security-guidance/patterns.py` in the Hermes checkout) over the lines each task adds,
+    as `coder`, and put matches in the PR body. Report, don't fail (the rules have a real false-positive rate). Vendor
+    the patterns with their licence/NOTICE, or read them from the pinned checkout; decide when building.
+  - Stand-in referee from T-PIPE-02's e2e run: `agents/opencode/smoke-test/referee.sh` (diff scope vs base, golden
+    tests restored, `swift test` in its own worktree at the exact SHA, prints `TESTED <sha>`). Generalise from it.
 - [ ] T-PIPE-06 First real workload ticket → PR → Discord update (closes v1 together with T-HERMES-09)
+  - With v1: a shareable **"how it works"** write-up of the whole pipeline (operator 2026-12-27: memory of how the pieces fit
+    fades). Must include the git handoff and *why* it's a bare clone (`agents/hermes/notes.md` → "Git handoff"), plus the
+    reasoning behind the other T-PIPE-02 decisions, not only the steps.
 
 ## 2. Item detail
 
@@ -163,12 +264,18 @@
   (notes.md → "Blocking self-update"). Marker created by the operator 2026-12-10; `--plan` reports "NOT updatable in place".
   Cosmetic: keys new to a section land after that section's trailing comments.
 
-- **T-HERMES-08:** can't use `hermes update`: the update marker (T-HERMES-06) refuses it. Check out the
-  new SHA in the checkout and rebuild the env ourselves; find out what `hermes update` runs after the pull.
 
 ### PIPE
-- **T-PIPE-02:** resolves O1. Also settle how Hermes reads the coder's branch to re-run tests (D20).
-- **T-PIPE-04:** depends on Q-B6 (GitHub credential type). Push guard checked in the v1.0.0 source
+- **T-PIPE-02:** **next task** (operator 2026-12-23, ahead of T-HERMES-08). Resolves O1. Also settle how Hermes reads the
+  coder's branch to re-run tests (D20). Done-when includes: whatever starts OpenCode comes back by itself after a
+  restart/reboot with nobody logged in (same bar as the Hermes gateway, T-HERMES-04), and Hermes's own scheduled
+  work resumes. Revisit the `security-guidance` plugin decision here.
+- **T-PIPE-04:** **commit attribution decided (D22, 2026-12-27).** Build: `coder`'s git `user.name`/`user.email` from
+  gitignored local config. Add an `Assisted-by: OpenCode <ver>:<model id as served by oMLX>` trailer in code on
+  `coder` after OpenCode exits and before the referee (never by prompting; never the alias). The referee rejects
+  task commits without it. The PR body carries the ticket, "unattended run", the model, the session id, the tested
+  SHA and the referee result. Research digest: `collateral/20261227-ice-age-response-t-pipe-04.md` (gitignored).
+  Depends on Q-B6 (GitHub credential type). Push guard checked in the v1.0.0 source
   2026-12-16 (notes.md → "Unattended remote-write guard"): a Plane-triggered turn can push a feature
   branch and run `gh pr create`. Use those; avoid `gh api` writes. Still to check: whether the bundled
   `github` skill opens PRs via `gh pr create` or the API (or catch it in T-PIPE-05).
@@ -209,16 +316,22 @@ Project questions:
 - **O3** How far behind latest is acceptable before a catch-up upgrade. Low priority given D10/D12. → accepted risk for now
 - **O5** Exact watch schedule and alert wording. → T-HERMES-10
 - **O6** Backup target and retention for agent homes beyond the pre-upgrade snapshot. → T-HERMES-08
+- [x] **O9** Are the UPS and KVM (for the post-reboot FileVault unlock) in place? (resolved 2026-12-23: out of agora's scope, handled by another assistant; agora's bar is only that its services come back after a restart/reboot, see T-PIPE-02)
 
 ## 4. Standing operations
 Recurring work: no IDs, no checkboxes, tracked by last-run date.
 
 | Operation | Cadence / trigger | Last run | Notes |
 |---|---|---|---|
-| Release and advisory check (Hermes, OpenCode) | ~weekly | 2026-12-11 | Alert only on security fix or wanted feature (D10). Never upgrade without go-ahead. Automated by T-HERMES-10. 2026-12-11: v1.0.1, v1.0.2 out, no security fixes, no action. Candidates for the T-HERMES-09 practice upgrade. |
+| Release and advisory check (Hermes, OpenCode) | ~weekly | 2026-12-26 | Alert only on security fix or wanted feature (D10). Never upgrade without go-ahead. Automated by T-HERMES-10. 2026-12-11: v1.0.1, v1.0.2 out, no security fixes. **2026-12-26: ALERT.** Hermes latest v1.1.1 (v1.0.3–v1.1.1 since). GHSA-jhq9-2fj9-wjvq (high, published 2026-12-16) affects our v1.0.0 pin: in password-gated mode (our Webapp) a cross-site GET to `/api/git/review/*` can truncate or overwrite any file `hermes` can write (`.env`, `config.yaml`, `auth.json`). The advisory says patched 1.0.1, the v1.1.0 notes list the fix. v1.1.0 also ships broader security hardening. Operator 2026-12-26: first accept the risk; later that day, go-ahead to upgrade to v1.1.1 (done, T-HERMES-08). OpenCode latest v2.6.7 (2.6.5–2.6.7 since): no security fixes; 2.6.7 removes the opt-in `env_secrets`/`idle_compaction`/`wait` experiments (unused here). Stay on 2.6.4. |
 
 ## 5. Unscheduled
 Ideas that came up but aren't committed work. No ID until promoted into a track.
+- **Post the upstream issue** (operator 2026-12-27): Webapp redials an agent-only SSH machine as a secondary gateway
+  forever. Draft (gitignored): `collateral/20261227-upstream-issue-webapp-machine-redial.md`; fill in the browser line,
+  operator reviews the final text, then file (operator or `gh issue create`). Related upstream: #134197.
+- **Find a Hermes bug-triage bot** (operator 2026-12-27, later): OpenClaw had a Discord AI you could ask about a bug
+  and it would triage it. Check whether Hermes/Nous has an equivalent (Discord or elsewhere) before filing upstream issues.
 - Self-hosted Git (Forgejo/Gitea) (O4). Leaning VPS beside Plane (always reachable, easier backup) over the LLM host (fast and private, but down with the LLM host).
 - A review step (e.g. Claude reviewing PRs) in front of the operator's merge (O7).
 - Second agent: Pi or another (O8). Triggers extracting shared pieces (D18).

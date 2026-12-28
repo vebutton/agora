@@ -1,13 +1,13 @@
 # Hermes pin. Changed only by the upgrade routine (D13) after operator go-ahead (D11).
 # v0.23.5 -> v1.0.0 on 2026-12-10 was a clean reinstall (T-HERMES-11), not an upgrade: nothing ran or was customised.
-version=v1.0.0
-commit=2e0157dd930767521e3f9ed1a7f61a7b59a0576d
-tag_object=c53eb4ed1981d8343aa7f64dbdf2444b3628a7a1
+version=v1.1.1
+commit=4f19896848cf7d09d934ec99c12f1c2e6c7de6ec
+tag_object=434000ac3d9fd14eb6ee118aba841528da4fc382
 upstream=https://github.com/NousResearch/hermes-agent
 channel=stable
-installer=scripts/install.sh@v1.0.0
-installer_sha256=834210f073bf44b46d7831cb909287a5582de9dcad322c76e8fd7a70339faa39
+installer=scripts/install.sh@v1.1.1
+installer_sha256=4ce214a9ab9b862c1c950f2fa7fc5cb7d8da4e62fae82e3f775e82ce8ed0265c
 install_flags=--commit <commit> --channel stable --non-interactive --skip-browser --skip-computer-use --no-gateway-service
 install_dir=/Users/hermes/.hermes/hermes-agent
 hermes_home=/Users/hermes/.hermes
-installed=2026-12-10
+installed=2026-12-26

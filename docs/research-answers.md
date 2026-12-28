@@ -87,3 +87,36 @@ oMLX as the **only** provider, its key from a `600` file, `disabled_providers: [
 with thinking off, `limit.context` at the floor (≥ 48K). Then one manual run confirming the model shown is
 the local one, and a smoke test: a trivial Swift package with a failing test that OpenCode makes pass and
 Hermes re-runs. (Its "OpenCode 1.19.x" is superseded by the 2.6.4 decision.)
+
+## T-PIPE-02 follow-up (asked and answered 2026-12-26)
+Asked: how Hermes should start OpenCode across the two accounts, using Hermes's own mechanism. Tags as the research
+project gave them. Input, not decisions; to be checked on the host at T-PIPE-02.
+- **Pick: "option C", Hermes v1.1's SSH machines.** **[opinion]** `hermes machines add coder-local coder@localhost`;
+  Hermes's `terminal` and file tools choose the machine per call, so OpenCode, its tools and the referee run as
+  `coder` while Plane, git push and the PR stay local as `hermes`. No `serve` port, no shared password, no
+  agora-built dispatcher. Machines never sync state or forward env; agent access is on unless `--no-agent`.
+  **[source, v1.1.0]** Not in v1.0.0 (Hermes now on v1.1.1).
+- v1.0.0 fallback: the `terminal` tool's SSH backend, whole-profile, syncs `~/.hermes` files and forwards env by
+  default (`ssh_sync_files: false`, `ssh_passthrough_env: false` if ever used). Hermes's ACP client makes an ACP agent
+  a model provider, not a delegation target; not recommended yet. **[source]**
+- **OpenCode 2.x:** `--attach` is gone (global `--server <url>` replaced it), so Hermes's bundled `opencode` skill
+  (v1.2.0) is stale and also assumes same-account execution: keep a local, corrected copy. `OPENCODE_PASSWORD` sets a
+  `serve` password (Basic auth, user `opencode`). A client without `--server` starts its own detached
+  `serve --service`; always pass `--standalone`. **[source]**
+- **Command shape:** `cd <worktree> && OPENCODE_DISABLE_AUTOUPDATE=1 opencode run --standalone --auto --format json
+  [--session <id>] "<prompt>" </dev/null`, inside a timeout. Traps: hangs on an open stdin pipe; waits forever on a
+  background job the model left running; takes its directory from `$PWD`. **[source, upstream issues]**
+- **Branch and referee:** per-task worktree in `coder`'s home; referee as `coder` on a fresh worktree at the task
+  commit with golden tests restored by hash, reporting the SHA it tested; Hermes fetches over git+SSH as `hermes`
+  (objects only, no hooks or config), checks the head equals the tested SHA, pushes that SHA. Hermes never runs
+  anything from its clone. **[opinion]**
+- **Key:** Hermes's own key in `coder`'s `authorized_keys` with `from="127.0.0.1,::1",no-port-forwarding,
+  no-agent-forwarding,no-X11-forwarding`, normal shell (Hermes's terminal sends arbitrary commands; `coder` holds
+  nothing). **[opinion]**
+- **Prior art:** nobody publicly runs OpenCode under its own macOS user. Worst real failure: the Hermes wrapper does
+  the coding itself and the card goes green without the CLI running. Guards: log OpenCode's session ID and exit code
+  per task, referee re-runs, deny Hermes's local terminal/file-write tools on the coding route via `approvals.tools`
+  (v1.1). **[report]**
+- **Open, check on the host:** `device=` from cron and gateway sessions, not just chat (main risk; fallback: a second
+  profile on the SSH backend). Already known here: `coder` is in `com.apple.access_ssh`; OpenCode is called by full
+  path and its key comes from an env file, not the keychain.

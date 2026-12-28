@@ -1,0 +1,17 @@
+#!/bin/sh
+# agora (T-PIPE-02): one-screen summary of an `opencode run --format json` log, for Hermes's report.
+#   agora-run-summary <run>.jsonl
+# Prints one line per OpenCode tool call (tool, exit code, command or file), then the step count, output tokens and
+# why the last step stopped. Overlay file: agents/opencode/overlay/bin/agora-run-summary (checked by verify.sh).
+set -eu
+f=${1:?usage: agora-run-summary <run>.jsonl}
+[ -s "$f" ] || { echo "no events in $f"; exit 1; }
+echo "OpenCode tool calls (tool, exit, target):"
+/usr/bin/jq -r 'select(.type=="tool_use") | .part
+  | [.tool, (.state.metadata.metadata.exit // "-" | tostring),
+     ((.state.input.command // .state.input.filePath // .state.input.path // .state.input) | @json | .[0:150])]
+  | @tsv' "$f"
+/usr/bin/jq -rs '[.[] | select(.type=="step_finish") | .part]
+  | "steps: \(length), output tokens: \(map(.tokens.output // 0) | add // 0), last step ended: \(last.reason // "unknown")"' "$f"
+/usr/bin/jq -rs '[.[] | select(.type=="text") | .part.text | select(test("\\S"))] | last // ""
+  | "last text: " + (gsub("\\s+"; " ") | .[0:200])' "$f"

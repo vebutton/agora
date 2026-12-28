@@ -66,6 +66,11 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
   and never put a secret in argv, output or a committed file. Keychain holds only the SSH key passphrase.
 - Anything needing admin rights on the LLM host (LaunchDaemon plist install, oMLX, Podman,
   system settings) is a manual step for the operator. Write the exact commands and hand them over.
+- **Native first.** Before designing any mechanism, check what Hermes and OpenCode already ship (`hermes skills
+  list`, the optional skills, the CLI docs and source). If the native route needs a missing tool (for example `gh` for
+  the GitHub skill), propose installing it; don't route around it. Propose something custom only with a stated reason
+  the native mechanism can't work. Why: custom plumbing is code the operator has to maintain beside the vendor's, and
+  it has happened repeatedly (session state; `gh` → raw API and a hand-rolled git credential helper).
 - Ask rather than assume when something is ambiguous. Batch questions.
 - Treat research-project answers as input. Note which are tested findings and which are
   opinion, and verify version and port details live at install time.
@@ -79,18 +84,21 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
 ### Track 1 — Hermes install and operations (HERMES)
 - **Objective:** Hermes installed under its own `hermes` account, pinned to one version,
   and kept alive by a LaunchDaemon. It reaches Qwen through the model alias, its
-  customisations are captured as an overlay, and Claude can upgrade it and roll it back on
-  demand with a smoke test.
-- **Status:** In progress. v1.0.0 pinned, overlay applied, gateway runs as a LaunchDaemon, smoke test passed, browser UI (Webapp) up. Upgrade routine (T-HERMES-08) next.
+  customisations are captured as an overlay, and Claude can upgrade it on demand with a smoke
+  test (fix forward; a failed upgrade stops with a full copy to restore by hand).
+- **Status:** In progress. v1.1.1 pinned (upgraded 2026-12-26 with the new routine, T-HERMES-08/09 done), overlay applied, gateway runs as a LaunchDaemon via agora's launch wrapper, Webapp up. Next: release watcher (T-HERMES-10).
 - **Depends on:** Nothing. This is the first track.
 
 ### Track 2 — Coding pipeline (PIPE)
 - **Objective:** OpenCode installed native under a `coder` account and pinned. A real
   Plane ticket flows Plane → Hermes → OpenCode → PR on GitHub, with status posted to Plane
-  and Discord. Together with Track 1's practice upgrade and rollback, this completes the v1
+  and Discord. Together with Track 1's practice upgrade, this completes the v1
   definition of done.
 - **Status:** In progress. T-PIPE-01 done (2026-12-18): `coder` account, OpenCode v2.6.4 pinned and update-locked,
-  oMLX-only overlay, smoke test and verify pass. Next: T-PIPE-02 (how Hermes starts OpenCode).
+  oMLX-only overlay, smoke test and verify pass. T-PIPE-02 done (2026-12-27): Hermes drives OpenCode over the SSH
+  machine `coder-local` with the `agora-opencode` skill; git handoff via a bare clone; e2e and reboot tests pass.
+  T-PIPE-04's D22 pieces done (2026-12-27): operator identity on `coder`, `agora-attribute` trailer step, referee check.
+  2026-12-28: PAT + `gh` for Hermes, first GitHub round trip (agora-sandbox PR #2). Next: first workload repo, Plane, Discord.
 - **Depends on:** Track 1. It may build on the Hermes install, but Track 1 must not be built
   to depend on anything here.
 
@@ -110,18 +118,25 @@ Date: 2026-11-30
 > Forward-looking operating context only. Archaeology lives in `docs/session-state.md`.
 > Task state lives in `TODO.md`.
 
-**Last (2026-12-18):** T-PIPE-01 closed (PR #9, merged at session close). `coder` account created with the new
-global `macos-service-account` skill (13/13). OpenCode v2.6.4 pinned (binary sha256), self-update locked, overlay:
-oMLX the only provider via user + root-owned system policies, thinking on, global AGENTS.md. Smoke test 10/10,
-`agents/opencode/verify.sh` 17/17. Research answers Q-A5 … Q-C2 finally arrived: `docs/research-answers.md`.
+**Last (2026-12-28):** T-PIPE-04 GitHub side working: operator's fine-grained PAT (agora-sandbox only, expires
+2027-12-28) in `~hermes/.hermes/.env`; `gh` v2.108.0 pinned for `hermes` and logged in from the file (native route:
+Hermes strips `GITHUB_TOKEN` from commands); `enforce_admins` on for agora-sandbox `main`; skill v0.5.0 pushes the tested
+SHA and opens the PR; SBX-1 round trip passed (PR #2, merged by a protection test). Native-first rule added. Detail:
+`docs/session-state.md`.
 
 **Next session — pick up here:**
-1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md, `agents/opencode/notes.md`. PR #9 merged → branch
-   from `main`. Run Hermes `verify`, the endpoint check and `agents/opencode/verify.sh` first.
-2. Operator picks next: T-PIPE-02 (how Hermes starts OpenCode: `opencode serve` LaunchDaemon vs SSH to
-   `coder@localhost`) or T-HERMES-08 (upgrade routine). Webapp/dashboard impressions still not collected.
-3. For T-PIPE-02: `opencode run` needs `</dev/null`; several commands start a background server
-   (`--standalone` avoids it); the smoke test's referee steps are the template for D20.
+1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md, both agents' notes. Branch `feat/t-hermes-08-upgrade`
+   (pushed, no PR yet): if merged, branch from `main`. Run Hermes `verify` (`uv run python -m agora.hermes_overlay
+   verify`, incl. `GH` lines), the endpoint check and `agents/opencode/verify.sh` (22 checks). Weekly release check is
+   overdue.
+2. **Waiting on the operator:** the first workload's repo created (**public**) and added to the PAT. Then Claude:
+   probe the PAT for it (create-nothing requests), read `main` protection, set `enforce_admins` (go-ahead given for each
+   project repo), and run a first workload task the SBX-1 way (`coder` has Xcode 27.3). Reset agora-sandbox if needed.
+3. Then T-PIPE-04 Plane intake + ticket status, then Discord. Private-repo access only if a workload goes private
+   (native-first: e.g. Hermes's bare copy feeding `coder`; `coder` never holds a token).
+4. T-PIPE-05: real referee (generalise `agents/opencode/smoke-test/referee.sh`), provenance metric, diff scan.
+5. Pending small items: file the drafted Webapp upstream issue (operator approves); TODO.md duplicate PIPE sections;
+   scratch/smoke artefacts on `coder`/`hermes`; T-HERMES-10 release watcher.
 
 **Continuity reminders:**
 - The research project's answers to Q-A5 … Q-C2 (dated 2026-11-29) only arrived on 2026-12-18: digest in
@@ -133,15 +148,20 @@ oMLX the only provider via user + root-owned system policies, thinking on, globa
 - Agent accounts follow `shared/access/macos-service-accounts.md` (incl. `com.apple.access_ssh`).
 - `agora-main` moved to the MTP build (2026-12-11). Its +45% holds for single requests only. Logs:
   `agents/hermes/notes.md` → "oMLX observations". Qwen4 waits for oMLX 0.8.6 (TODO.md Unscheduled).
-- After a reboot the LLM host waits for a FileVault unlock. Not a major constraint: the operator is
-  covering it with UPS, KVM and Tailscale (expected in place the week of 2026-12-11).
+- After a reboot the LLM host waits for a FileVault unlock. UPS/KVM is another assistant's job, not agora's
+  (operator 2026-12-23). agora's bar: every service it runs restarts on its own after a restart/reboot.
 - The repo is **public**: host-specific overlay values go in gitignored `overlay/config.local.yaml`.
 - Never click the Webapp's "Update available" (its own git-fetch check; the marker refuses it anyway).
 - `code_execution` stays enabled (operator decision; notes.md → "Scripting to keep context small").
-- Open small decision: `security-guidance` plugin (off), revisit at T-PIPE-02.
+- `security-guidance` plugin: on, warn mode only (2026-12-27). The referee scans task diffs (T-PIPE-05).
 - OpenCode: never run `opencode upgrade`; call it by full path (`~coder/.local/opt/opencode/v2.6.4/opencode`).
   `coder` reuses Hermes's oMLX key for now (separate keys: TODO Unscheduled). Unattended runs (`--auto`) have
   default allow-all permissions until T-PIPE-03.
+- D22: task commits get the operator identity and `Assisted-by` trailer only via `agora-attribute` on `coder` (never by
+  prompting, never the alias). `coder` holds no tokens; Hermes pushes the referee-tested SHA by name.
+- GitHub: Hermes uses `gh` (file store `~hermes/.config/gh/hosts.yml`); never pass a token in argv (incl. `git -c
+  credential.helper=…`). Rotation: vault → push-env → re-run gh login → gateway SIGUSR1. Hermes never merges, approves
+  or closes PRs, never pushes `main` (skill rule; the operator merges). Pushing a PR's head SHA to `main` merges it.
 - New accounts: use the global `macos-service-account` skill (Claude writes admin commands, never runs sudo).
 
 **Session continuity:** Next session is a cold start. Re-read CLAUDE.md before doing

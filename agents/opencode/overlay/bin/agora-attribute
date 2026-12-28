@@ -1,0 +1,114 @@
+#!/bin/sh
+# agora-attribute: commit attribution for pipeline tasks (D22). Runs ON the LLM host as coder.
+#   agora-attribute <worktree> <base> <run dir>       rewrite base..HEAD, then check it
+#   agora-attribute --check <worktree> <base> <sha>   check base..sha only (the referee calls this)
+# Rewrite: every task commit not yet attributed (from the first one that isn't) gets the configured git identity as author and committer (the operator's, from
+# ~/.gitconfig) and exactly one trailer "Assisted-by: OpenCode <version>:<model folder oMLX served>". Run it after
+# OpenCode exits and before the referee: it changes the SHAs. The model is the folder oMLX maps the alias to
+# (model_settings.json), and the server log must show completions for that folder while the task's runs were
+# going (the run files' creation and last-change times). Never the alias, never a guess.
+# Check: no merges; author = the configured identity; exactly one Assisted-by of that form, not naming the alias;
+# no Signed-off-by or Co-authored-by. Deployed to ~coder/.local/bin/agora-attribute (verify-checked).
+set -u
+alias_=${AGORA_MODEL_ALIAS:-agora-main}
+oc=$HOME/.local/bin/opencode
+jq=/usr/bin/jq
+
+die() { echo "FAIL  $*"; exit 1; }
+
+check() {  # <base> <sha>; in the worktree
+  fail=0
+  ok()  { printf 'PASS  %s\n' "$1"; }
+  bad() { printf 'FAIL  %s%s\n' "$1" "${2:+ ($2)}"; fail=1; }
+  name=$(git config user.name) email=$(git config user.email)
+  [ -n "$name" ] && [ -n "$email" ] || { bad "git identity configured"; return 1; }
+  [ -z "$(git rev-list --merges "$1..$2")" ] && ok "no merge commits" || bad "no merge commits"
+  for c in $(git rev-list --reverse "$1..$2"); do
+    s=$(git rev-parse --short "$c")
+    [ "$(git log -1 --format='%an <%ae>' "$c")" = "$name <$email>" ] && ok "$s author is the configured identity" \
+      || bad "$s author is the configured identity" "$(git log -1 --format='%an' "$c")"
+    t=$(git log -1 --format='%(trailers:key=Assisted-by,valueonly)' "$c" | sed '/^$/d')
+    if [ "$(printf '%s\n' "$t" | sed '/^$/d' | wc -l | tr -d ' ')" != 1 ]; then
+      bad "$s has exactly one Assisted-by" "found $(printf '%s\n' "$t" | sed '/^$/d' | wc -l | tr -d ' ')"
+    elif ! printf '%s' "$t" | grep -Eq '^OpenCode [0-9][0-9A-Za-z.+-]*:[^ ]+$'; then
+      bad "$s Assisted-by is 'OpenCode <version>:<model>'" "$t"
+    elif [ "${t#*:}" = "$alias_" ]; then
+      bad "$s Assisted-by names the served model, not the alias" "$t"
+    else
+      ok "$s Assisted-by: $t"
+    fi
+    x=$(git log -1 --format='%(trailers:key=Signed-off-by)%(trailers:key=Co-authored-by)' "$c" | sed '/^$/d')
+    [ -z "$x" ] && ok "$s no Signed-off-by or Co-authored-by" || bad "$s no Signed-off-by or Co-authored-by" "$(printf '%s' "$x" | head -1)"
+  done
+  return $fail
+}
+
+if [ "${1:-}" = "--check" ]; then
+  [ $# -eq 4 ] || die "usage: agora-attribute --check <worktree> <base> <sha>"
+  cd "$2" || die "no worktree $2"
+  base=$(git rev-parse --verify -q "$3^{commit}") || die "not a commit: $3"
+  sha=$(git rev-parse --verify -q "$4^{commit}") || die "not a commit: $4"
+  [ -n "$(git rev-list "$base..$sha")" ] || die "no commits in $3..$4"
+  check "$base" "$sha"; exit $?
+fi
+
+[ $# -eq 3 ] || die "usage: agora-attribute <worktree> <base> <run dir>"
+wt=$1 runs=$3
+cd "$wt" || die "no worktree $wt"
+base=$(git rev-parse --verify -q "$2^{commit}") || die "not a commit: $2"
+git merge-base --is-ancestor "$base" HEAD || die "base $2 is not an ancestor of HEAD"
+[ -n "$(git rev-list "$base..HEAD")" ] || die "no commits since base: nothing to attribute"
+[ -z "$(git rev-list --merges "$base..HEAD")" ] || die "merge commits since base"
+[ -z "$(git status --porcelain)" ] || die "working tree not clean"
+[ -n "$(git config user.name)" ] && [ -n "$(git config user.email)" ] || die "git identity not configured"
+
+# Rewrite only from the first commit that isn't attributed yet: commits already attributed (and maybe already
+# pushed after an earlier run) keep their SHAs, so a follow-up push stays a fast-forward.
+from=$base
+for c in $(git rev-list --reverse "$base..HEAD"); do
+  check "$from" "$c" >/dev/null 2>&1 || break
+  from=$c
+done
+if [ "$from" = "$(git rev-parse HEAD)" ]; then
+  echo "all $(git rev-list --count "$base..HEAD") commit(s) already attributed; nothing rewritten"
+  check "$base" HEAD || exit 1
+  echo "ATTRIBUTED $(git rev-parse HEAD)"; exit 0
+fi
+
+# OpenCode version, from the pinned binary.
+ver=$("$oc" --version </dev/null 2>/dev/null | tail -1 | awk '{print $2}'); ver=${ver#v}  # "opencode v2.6.4" → 2.6.4
+[ -n "$ver" ] || die "could not read the OpenCode version from $oc"
+
+# The model folder the alias maps to. oMLX runs as the operator; its files are world-readable.
+settings=${OMLX_MODEL_SETTINGS:-}
+if [ -z "$settings" ]; then
+  set -- /Users/*/.omlx/model_settings.json
+  [ $# -eq 1 ] && [ -r "$1" ] || die "expected one readable /Users/*/.omlx/model_settings.json (set OMLX_MODEL_SETTINGS)"
+  settings=$1
+fi
+folders=$("$jq" -r --arg a "$alias_" '.models | to_entries[] | select(.value.model_alias == $a) | .key' "$settings") \
+  || die "could not parse $settings"
+[ "$(printf '%s\n' "$folders" | sed '/^$/d' | wc -l | tr -d ' ')" = 1 ] || die "alias $alias_ maps to '$(echo $folders)' in $settings, not exactly one model"
+model=$folders
+
+# The server log must show that folder answering while the runs were going.
+ls "$runs"/*.jsonl >/dev/null 2>&1 || die "no run files in $runs"
+start=$(stat -f '%SB' -t '%Y-%m-%d %H:%M:%S' "$runs"/*.jsonl | sort | head -1)
+end=$(stat -f '%Sm' -t '%Y-%m-%d %H:%M:%S' "$runs"/*.jsonl | sort | tail -1)
+logdir=$(dirname "$settings")/logs
+seen=$(cat "$logdir"/server.log* 2>/dev/null | awk -v s="$start" -v e="$end" '
+  { t = substr($0, 1, 19) } t >= s && t <= e && /Chat completion: model=/ {
+    m = $0; sub(/.*Chat completion: model=/, "", m); sub(/,.*/, "", m); n[m]++ }
+  END { for (m in n) print n[m], m }' | sort -rn)
+echo "oMLX completions $start .. $end: $(printf '%s' "$seen" | tr '\n' ';' | sed 's/;$//; s/;/; /g')"
+printf '%s\n' "$seen" | awk -v m="$model" '$2 == m { f = 1 } END { exit !f }' \
+  || die "no completions by $model in the server log during the runs (alias $alias_ → $model)"
+
+trailer="Assisted-by: OpenCode $ver:$model"
+before=$(git rev-parse --short HEAD)
+GIT_EDITOR=true GIT_SEQUENCE_EDITOR=true git rebase -q \
+  --exec "git -c trailer.ifexists=replace commit -q --amend --no-edit --reset-author --trailer '$trailer'" "$from" \
+  || { git rebase --abort 2>/dev/null; die "rewrite failed; branch left at $before"; }
+echo "rewrote $(git rev-list --count "$from..HEAD") commit(s) after $(git rev-parse --short "$from"): $before → $(git rev-parse --short HEAD), trailer '$trailer'"
+check "$base" HEAD || exit 1
+echo "ATTRIBUTED $(git rev-parse HEAD)"

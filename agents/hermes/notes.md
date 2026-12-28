@@ -173,18 +173,147 @@
 - Built-in backup: `hermes backup [--quick] [--keep N]` → zip, restore with `hermes import <zip>`.
   It excludes the code checkout, envs and caches. Our D13 backup = `hermes backup` + the checkout SHA. **[upstream]**
 
-## Update and rollback mechanics (feeds T-HERMES-08)
-- `hermes update` follows the stable channel by default. It has `--check`, `--plan`, `--backup`
-  and `--no-gateway-restart`. There's no `--tag`. Pinned upgrade = `git checkout <new sha>`
-  in `hermes-agent/`, then whatever rebuilds the env. **Find out what `hermes update` runs
-  after the pull before T-HERMES-08.** **[upstream + open]**
-- Rollback isn't a single command. Stop the gateway, check out the old release, restore a
-  snapshot or `hermes import`. **Warning:** once a newer release has written `state.db`, an
-  older release may refuse it, so the pre-upgrade backup is mandatory. **[upstream]**
-- Updates run only when asked (CLI, desktop button, `/update` in chat, or the dashboard's
-  **Update now** button). Plugins don't auto-update unless `plugins.auto_update` is switched on.
-  **Overlay must set:** `updates.check: false`, plugin auto-update off, and block `/update` and
-  the dashboard update button if possible (D2: agents never upgrade themselves). **[upstream + opinion]**
+## Upgrade routine (T-HERMES-08, 2026-12-26) **[tested]**
+`uv run python -m agora.hermes_upgrade plan|run|continue|status|deploy-launcher` (module docstring has the
+sequence). Never `hermes update`: the marker refuses it and it can't target a pinned commit.
+- **What upstream runs after the code moves** (read in v1.0.0/v1.1.1 source): both `hermes update` and the installer's
+  `products` stage end in `hermes_cli/source_completion.py`: publish launchers, select Python/Node deps via PM, build
+  products (TUI, Webapp), then maintenance (config migration with its own backup, skills sync, state.db guard, default
+  plugins). We run it as the installer does: `<launcher's python> -I -B -X utf8 hermes_cli/source_completion.py
+  --source <checkout> --finish-update`. Re-running the installer instead would not move a checkout with a recorded
+  channel ("`hermes update` moves it"). `python -m hermes_cli.post_update` is the maintenance part only.
+- **Stop/start without admin:** the plist runs `~hermes/agora/bin/gateway-launch` (repo: `launchd/gateway-launch.sh`),
+  which waits while `~hermes/agora/gateway.hold` exists, then `exec`s the gateway (same PID, parent launchd). SIGUSR1 =
+  drain and exit 75 (`gateway/restart.py`); launchd relaunches the wrapper, which waits. Stop ~4 s, start ~6 s.
+- **Node on PATH** via `~hermes/agora/node` → `~/.hermes/tools/node-<v>-darwin-arm64`, retargeted by the routine
+  (v1.1.1 moved Node 26.12.1 → 26.15.1). Plist installed by the operator 2026-12-26; no admin step per upgrade now.
+- **Backup:** with the gateway held, a **full copy** of `~/.hermes` (checkout, `installs/`, `tools/` included; minus
+  logs and caches, ~3 GB) to `~hermes/agora/upgrades/<stamp>/home`, plus the Node link target; the last 2 are kept.
+  Why full: completion updates the one Python env in place (`installs/<key>`, 424 → 864 MB at v1.1.1), so a partial
+  copy would mean downgrading packages in place to go back. The v1.1.1 run used the earlier partial copy (15 MB).
+- **No automatic rollback** (operator 2026-12-26: fix forward; rollback is rare). Any failure after the hold stops the
+  routine with the gateway held and prints the restore command (`rsync -a -c --delete` of the copy, Node link, remove
+  the hold). `-c`: without it a same-size file changed in the same second is skipped; excluded folders survive
+  `--delete` (tested on macOS openrsync).
+- **Review stop:** new/gone bundled skills or plugins keep the gateway held and wait for `continue`.
+- **Smoke:** version string, endpoint check, Webapp 302, `hermes chat -Q -q` arithmetic (the answer must not be in the
+  prompt: the first version passed on an error that echoed it), full verify incl. gateway under launchd.
+- **v1.0.0 → v1.1.1, 2026-12-26** (operator go-ahead; fixes GHSA-jhq9): 1 min 41 s end to end, no review items.
+  Config schema 57 → 61, "no new settings to configure"; overlay unchanged by the migration; bundled
+  `google-workspace` skill removed upstream. Terminal tool no longer sees `.env` secrets (checked: `OMLX_API_KEY` is
+  empty inside Hermes's terminal).
+- Updates run only when asked; overlay keeps `updates.check: false` and `plugins.auto_apply: false` (v1.1 default is
+  true). Plugin update *checks* stay on (`auto_update_check_hours: 24`, operator 2026-12-26). Never click the Webapp's
+  "Update available".
+
+## SSH machine `coder-local` (T-PIPE-02, 2026-12-27) **[upstream: source + tested]**
+- Registry: `~/.hermes/gateway-connections.json` (600), entry `coder-local` (`kind: ssh`, `user: coder`, `host: localhost`,
+  `keyPath`, `agentExec: true`). CLI: `hermes machines list|test|allow|deny|rm`. Webapp: Settings → Gateways → "Saved
+  connections". Not in the dashboard. Hard off switch: the `hermes@coder-local` line in `~coder/.ssh/authorized_keys`.
+- `device="<id>"` (`tools/user_device/dispatch.py`) needs no session route, and the `device` parameter is added whenever an
+  enabled machine exists (`tools/user_device/schema.py`), whatever the session type. Tested from chat and a gateway cron job.
+  Machine SSH: `BatchMode=yes`, `StrictHostKeyChecking=accept-new`, no file sync, no env forwarding (so the key has no
+  passphrase, and `OPENCODE_DISABLE_AUTOUPDATE=1` goes in the command).
+- Over non-interactive SSH, `coder`'s PATH is `/usr/bin:/bin:/usr/sbin:/sbin`: call OpenCode by full path.
+- **Checked by verify** (2026-12-27): expected values in `overlay/machines.yaml`. Hermes's `verify` covers the registry
+  entry, the key, the pinned host key and a live hop that runs OpenCode's symlink; OpenCode's `verify.sh` covers the
+  `authorized_keys` line. Verify reports drift, it never repairs it.
+- **Skill `agora-opencode`** (ours, overlay-managed) replaces upstream's optional `opencode` skill (v1.2.0), which targets
+  OpenCode 1.x on the same account. Kept from upstream: `-f` to attach the prompt file, optional `--agent plan` first pass,
+  a `--version` readiness check, read the log before killing, one workdir per task, report concrete outcomes. Dropped: TUI
+  driving in a pty (`process submit`, Ctrl-C), `--attach`/`--variant`, cloud provider/auth steps, parallel runs (v1 queues
+  one at a time, Q-B7), `opencode pr` review (a review step is Unscheduled). Hermes limits that shaped it: `terminal`
+  foreground timeout 180 s (`TERMINAL_TIMEOUT`, max 600 `TERMINAL_MAX_FOREGROUND_TIMEOUT`), `process wait` clamped to it.
+- **Git handoff: Hermes's bare clone** (proposed, mechanism tested 2026-12-27 on the scratch repo; final shape at T-PIPE-04).
+  *Why:* `coder` holds no tokens (D19/D20; OpenCode runs `--auto`, allow-all until T-PIPE-03), so the push to GitHub happens
+  from `hermes`, which holds the token, and `hermes` needs its own copy of the commits. Hermes never runs application code as
+  `hermes`, so that copy is **bare** (history only, no checked-out files): there is nothing in `~hermes` to build, test or
+  run by accident, and nothing for Hermes to edit, so code changes go through OpenCode on `coder` (keeps provenance
+  honest). `git log`/`show`/`diff` still work, and hooks never come from fetched content. Hermes pushes the
+  referee-tested SHA by name, so a later commit on `coder` never reaches GitHub. Rejected: `coder` pushing (a token
+  where `--auto` OpenCode can reach it), a full clone in `~hermes` (runnable source in the account holding every token),
+  bundles or file copies between accounts (custom glue; a fetch over the existing key is plain git).
+  *Flow:* OpenCode commits on `task/<task>` on `coder` → referee tests there and records the SHA → Hermes `git fetch coder`
+  over the `coder-local` key → tip must equal the tested SHA, else stop and report → `git push <github> "${sha}:refs/heads/task/<task>"`
+  → PR. *As tested:* `~hermes/.ssh/config` alias `coder-local` (HostName localhost, User coder, the machine key,
+  IdentitiesOnly, BatchMode, StrictHostKeyChecking yes); `~hermes/work/repos/scratch.git` = `git clone --bare
+  coder-local:work/repos/scratch`, origin renamed `coder`, fetch refspec `+refs/heads/*:refs/remotes/coder/*`. The key's
+  `authorized_keys` restrictions let git's fetch through. A late commit on `coder` made the SHA check fail as it should,
+  and pushing the tested SHA to a local stand-in carried only that commit. **zsh pitfall:** `hermes`'s login shell is zsh,
+  where `"$sha:refs/..."` applies the `:r` modifier; write `"${sha}:refs/..."`.
+  *Managed and in the skill (2026-12-27):* `~hermes/.ssh/config` is an overlay-managed whole file (`overlay/ssh/config`);
+  verify also logs in through the alias (`ssh_alias` in `machines.yaml`, expects `coder`). `agora-opencode` v0.2.0 step 7
+  does the handoff (bare clone on first use, fetch, SHA check, stop; GitHub push not wired yet). Tested through Hermes
+  (one-shot chats): first-time clone + match, and a late commit on `coder` → mismatch reported, nothing pushed.
+- **Long run from cron** (tested 2026-12-27): `HERMES_CRON_TIMEOUT` (600 s) is an *inactivity* watchdog
+  (`cron/scheduler_liveness.py`), not a wall-clock limit; the skill's `process wait` steps (≤180 s) count as activity.
+  One-shot cron job, skill steps 0–6, a fixture task of six ~100 s shell steps: the cron turn ran 660 s and completed,
+  no inactivity stop. **Finding:** OpenCode run 1 exited 0 after 2 of 6 steps (the model wrote "Running N=3." and
+  ended its turn with no tool call). The skill's no-commit rule caught it; Hermes started run 2 with `--session` (same
+  OpenCode session id) and a continuation prompt, which finished and committed. Skill v0.2.1 lists it as a pitfall.
+- **End-to-end run** (tested 2026-12-27, cron job `agora-e2e-smoke`, ~70 s): the smoke fixture (Roman numerals, Swift)
+  in repo `smoke` on `coder` (bare origin `~/work/smoke-origin.git`, repo-local identity "agora smoke"). Hermes ran skill
+  steps 0–6, then the stand-in referee (`agents/opencode/smoke-test/referee.sh`, deployed as `~coder/work/bin/
+  agora-referee-smoke`): 7/7 PASS, `TESTED c83da2c`. Then step 7 (first-time bare copy `~hermes/work/repos/smoke.git`,
+  tip = tested SHA). Hermes's report included the full `agora-run-summary` tool-call list and the referee output.
+  Checked independently: one commit touching only `Sources/SmokeKit/RomanNumeral.swift`, referee worktree removed.
+  `swift test` works as `coder` over the machine SSH session.
+- **Attribution in the e2e run** (tested 2026-12-27, cron `agora-e2e-attribution`, ~80 s, skill v0.4.0, SMOKE-3):
+  OpenCode committed `9158a16`. `agora-attribute` saw 10 completions by the served folder in the run window and
+  rewrote it to `24daf06` (author and committer the operator, `Assisted-by: OpenCode 2.6.4:Qwen3.8-Flash-Next-oQ4e-mtp`).
+  The referee passed 8/8, including the attribution check, then `TESTED 24daf06`, and step 7's fetched tip equalled it.
+  Checked in Hermes's bare copy: the pre-rewrite commit never reached it.
+- **Reviewing sessions:** the dashboard's Sessions page lists every source (chat, cron, one-shot CLI) with full
+  transcripts. The Webapp's Chats list shows only Webapp-started chats (others only via search) and condenses tool
+  activity. Neither shows OpenCode's own session; the skill's step 5 summary puts OpenCode's tool calls into Hermes's
+  report for that reason.
+- **`security-guidance` plugin** (enabled 2026-12-27, warn mode): appends a warning to Hermes's own `write_file`/`patch`/
+  `skill_manage` results when content matches one of 25 patterns; `.md/.txt/.json/.yaml` are skipped, so prompt files
+  never trip it, and OpenCode's edits never pass through it. Tested: `eval(` in a `.py` write came back with the
+  `eval_injection` warning. Never set `SECURITY_GUIDANCE_BLOCK`.
+- **Webapp quirk (upstream):** machines and remote gateways share one registry, so every open Webapp tab dials `coder-local`
+  as a secondary gateway every 3–4 s (`apps/desktop/src/store/gateway.ts`), logging "Gateway relay socket to coder-local
+  refused before dialing: Hermes is not installed on the remote host". That error doesn't park the retry. Each attempt is a
+  no-op SSH login as `coder`. Stops when no Webapp tab is open (tested 2026-12-27). Harmless to `device=`; the Gateways
+  page shows it as connecting/offline. Don't use that page's Connect or Remote updates on it.
+
+## GitHub access (T-PIPE-04, 2026-12-28) **[upstream: source + tested]**
+- **Token:** the operator's fine-grained PAT (D22), `GITHUB_TOKEN` in the vault, delivered to `~/.hermes/.env` with
+  push-env. Expires 2027-12-28. Scope: selected repos (now `agora-sandbox` only), Contents and Pull requests read/write,
+  nothing else. Probed with requests that create nothing (invalid ref / PR → 422 where allowed, 403 elsewhere).
+- **Why Contents write:** pushing a branch is a Contents write; the Pull requests permission only covers the PR
+  record, and a PR needs its head branch on GitHub first. Branch protection on `main` still applies to the token.
+- **Hermes strips `GITHUB_TOKEN` from every command it runs** (Tier-1, `terminal_backends/local_env_policy.py`
+  `_ALWAYS_STRIP_KEYS`). Neither a skill's `required_environment_variables` nor `terminal.env_passthrough` can override
+  it (`_filter_secret_env`: "never an env_passthrough registration"). Tested from cron: `GITHUB_TOKEN-unset`. So the
+  `.env` copy serves only Hermes's internal GitHub calls (skills hub), and it can never ride to `coder-local`.
+- **Native route: `gh`** (the bundled `github` skill expects `gh auth status` to pass, then uses `gh` for everything;
+  its curl fallback puts the token in argv, which any local account can read with `ps`). Pinned v2.108.0 under
+  `~/.local/opt/gh/` + symlink `~/.local/bin/gh` (`agents/hermes/tools/gh.lock`; checked: release checksum, build
+  attestation, Developer ID signature, notarized). No brew, no sudo; `gh` never self-updates.
+- **Login:** `sed -n 's/^GITHUB_TOKEN=//p' ~/.hermes/.env | gh auth login --hostname github.com --git-protocol https
+  --insecure-storage --with-token`, then `gh auth setup-git`. File store (`~/.config/gh/hosts.yml`, 600), not the
+  Keychain: after a reboot with nobody logged in, `hermes`'s Keychain can be locked and unattended pushes would fail.
+  Same exposure as `.env` (same account, 600). Stripping guards against accidental leaks to children; the account
+  boundary (`coder` can't read either file) is the real one (D19).
+- **Rotation:** regenerate on GitHub → `ansible-vault edit .env.local` → `scripts/push-env.sh GITHUB_TOKEN
+  agora-hermes-ts .hermes/.env` → re-run the login line on the host → gateway SIGUSR1. Verify flags a mismatch.
+- **Verify** (`agora.hermes_overlay verify`, `GH` lines): binary sha256 = lock, symlink, logged in, `hosts.yml` 600,
+  gh token = `.env` token (hashes compared on the host), git's github.com credential helper = gh.
+- Tested from cron (inside the gateway): `gh auth status` logged in, git helper set.
+- **First GitHub round trip** (2026-12-28, cron `agora-sandbox-run`, ~2 min, skill v0.5.0, task SBX-1 on
+  `agora-sandbox`): OpenCode → `agora-attribute` (`a765d36` → `f7d3aa1`) → referee 8/8 `TESTED f7d3aa1` → fetch, tip =
+  tested SHA → `git push github "${sha}:refs/heads/task/SBX-1"` (git authenticated through gh) → `gh pr create`: PR #2,
+  author the operator, head = tested SHA, body with ticket note, "Unattended run", model, session, tested SHA, referee
+  and attribution output, tool calls. Checked independently on GitHub.
+- **Protection test, and what it taught:** pushing the PR's head SHA to `main` (as `hermes`) **succeeded and marked
+  PR #2 merged**. That is GitHub's command-line merge: a push of a PR's commits to the base branch is allowed once the
+  PR meets the branch's rules (0 approvals, no checks), with admins bound or not. A commit in no PR was refused
+  (`GH006 … Changes must be made through a pull request`). So `main` is safe from stray commits, but merging (API, or
+  pushing the head to `main`) is open to the token and only the skill rule stops it. A required approval would close
+  it but also blocks the operator (the PR author can't approve). Possible later fix: a ruleset or status check that
+  only the operator can satisfy; not needed while the skill rule holds.
+- `~/.gitconfig` did not exist before `setup-git` (no backup needed); it now holds only the two gh helper entries.
 
 ## Service on macOS (affects T-HERMES-04)
 - `hermes gateway install` makes a per-user **LaunchAgent** (`ai.hermes.gateway`), so it
@@ -216,6 +345,12 @@
   is set. Behind `tailscale serve` (requests arrive from 127.0.0.1) that key is mandatory. The `basic`
   plugin reads `HERMES_DASHBOARD_BASIC_AUTH_*` env over config; hash format `scrypt$16384$8$1$salt$dk`; a
   mangled hash makes the provider decline at load (logged). Hermes's `.env` loader doesn't interpolate `$`.
+- **v1.1 (2026-12-26): the loopback dashboard signs in only through a one-use launch link**
+  (`/webapp/launch#ticket=…`, valid 60 s, single use). The bare URL shows "Open with hermes dashboard". The link
+  is printed only when stdout is a terminal (`web_server_lifecycle._announce_launch_link`), so the script needs
+  `ssh -t` from a real terminal: not `!` in a Claude session, not a pipe on the remote side. The script rewrites
+  the link to the local port. The session token is per server start (`HERMES_DASHBOARD_SESSION_TOKEN` unset).
+  **[upstream: source + tested]**
 - The Webapp shows "Update available" from its own git-fetch check (`apps/desktop/src/store/updates.ts`),
   independent of `updates.check: false`. Its update action goes through `evaluate_update_admission`, which
   the marker refuses. **[upstream: source]**

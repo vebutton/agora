@@ -36,6 +36,7 @@ OVERLAY = AGENT_DIR / "overlay" / "config.yaml"
 OVERLAY_LOCAL = AGENT_DIR / "overlay" / "config.local.yaml"
 INVENTORY = AGENT_DIR / "overlay" / "inventory.yaml"
 VERSION_LOCK = AGENT_DIR / "version.lock"
+GH_LOCK = AGENT_DIR / "tools" / "gh.lock"
 
 HOST = "agora-hermes-ts"
 HERMES_BIN = "/Users/hermes/.local/bin/hermes"  # always the full path (notes.md)
@@ -43,7 +44,13 @@ REMOTE_CONFIG = ".hermes/config.yaml"  # relative to the hermes account's home
 KEEP_BACKUPS = 5
 
 # Whole files the overlay owns: overlay file -> path under the hermes home (written mode 600).
-MANAGED_FILES = {"SOUL.md": ".hermes/SOUL.md"}
+MANAGED_FILES = {
+    "SOUL.md": ".hermes/SOUL.md",
+    # agora's own skill for driving OpenCode on coder-local (T-PIPE-02); a name upstream doesn't use.
+    "skills/agora-opencode/SKILL.md": ".hermes/skills/autonomous-ai-agents/agora-opencode/SKILL.md",
+    # Host alias for git fetches from coder into Hermes's bare clones (T-PIPE-02 git handoff); whole file.
+    "ssh/config": ".ssh/config",
+}
 
 # Root-owned marker that makes every Hermes update path refuse (CLI, dashboard, /update in chat).
 # Created by the operator (admin step); the agent can't remove it. See notes.md.
@@ -52,6 +59,12 @@ UPDATE_MARKER = "/etc/hermes/image-provenance.json"
 # The gateway's LaunchDaemon (T-HERMES-04): installed copy must match the repo.
 DAEMON_PLIST = "/Library/LaunchDaemons/com.agora.hermes-gateway.plist"
 DAEMON_SOURCE = AGENT_DIR / "launchd" / "com.agora.hermes-gateway.plist"
+# The plist runs agora's launch wrapper (hold file for stop/start without admin, T-HERMES-08) and puts
+# Node on PATH through a symlink the upgrade routine retargets. Paths relative to the hermes home.
+WRAPPER_SOURCE = AGENT_DIR / "launchd" / "gateway-launch.sh"
+WRAPPER_REMOTE = "agora/bin/gateway-launch"
+NODE_LINK = "agora/node"
+GATEWAY_HOLD = "agora/gateway.hold"
 
 
 # --- YAML ----------------------------------------------------------------------
@@ -189,9 +202,9 @@ def host_plugins() -> list[dict]:
     return json.loads(ssh('"$1" plugins list --json 2>/dev/null', HERMES_BIN))
 
 
-def read_lock() -> dict[str, str]:
+def read_lock(path: Path = VERSION_LOCK) -> dict[str, str]:
     lock = {}
-    for line in VERSION_LOCK.read_text().splitlines():
+    for line in path.read_text().splitlines():
         if line and not line.startswith("#") and "=" in line:
             k, v = line.split("=", 1)
             lock[k.strip()] = v.strip()
@@ -239,6 +252,7 @@ echo "written; backup: ~/$1.agora-bak-$stamp"
 FILE_SCRIPT = r'''set -eu
 f="$HOME/$1"
 umask 077
+mkdir -p "$(dirname "$f")"
 tmp="$f.agora-tmp.$$"
 trap 'rm -f "$tmp"' EXIT
 cat > "$tmp"
@@ -266,8 +280,8 @@ def file_changes() -> list[tuple[str, str, str | None, str]]:
     return changes
 
 
-def daemon_problems() -> list[str]:
-    """The installed LaunchDaemon matches the repo copy, and its gateway runs under launchd."""
+def daemon_problems(*, process: bool = True) -> list[str]:
+    """The installed LaunchDaemon, wrapper and Node link match the repo; with process, its gateway runs under launchd."""
     out = ssh('f=$1; [ -f "$f" ] || { echo missing; exit 0; }; stat -f "%Su %Lp" "$f"; cat "$f"', DAEMON_PLIST)
     if out.strip() == "missing":
         return [f"DAEMON   {DAEMON_PLIST} is not installed (operator admin step)"]
@@ -277,6 +291,19 @@ def daemon_problems() -> list[str]:
         problems.append(f"DAEMON   {DAEMON_PLIST} is '{owner_mode.strip()}', expected 'root 644'")
     if body != DAEMON_SOURCE.read_text():
         problems.append(f"DAEMON   installed plist differs from {DAEMON_SOURCE.relative_to(REPO)}")
+    wrapper = fetch_file(WRAPPER_REMOTE)
+    if wrapper is None:
+        problems.append(f"DAEMON   ~/{WRAPPER_REMOTE} is missing (deploy it: agora.hermes_upgrade deploy-launcher)")
+    elif wrapper != WRAPPER_SOURCE.read_text():
+        problems.append(f"DAEMON   ~/{WRAPPER_REMOTE} differs from {WRAPPER_SOURCE.relative_to(REPO)}")
+    node = ssh('l="$HOME/$1"; [ -L "$l" ] && [ -x "$l/bin/node" ] && readlink "$l" || echo BROKEN', NODE_LINK).strip()
+    if node == "BROKEN":
+        problems.append(f"DAEMON   ~/{NODE_LINK} is missing or has no bin/node")
+    if not process:
+        return problems
+    if ssh('[ -e "$HOME/$1" ] && echo held || true', GATEWAY_HOLD).strip() == "held":
+        problems.append(f"DAEMON   ~/{GATEWAY_HOLD} exists: the launch wrapper keeps the gateway down, also after a "
+                        "reboot (an unfinished upgrade? `agora.hermes_upgrade status`; remove it to start)")
     ppids = ssh('ps -o ppid=,command= -U "$(id -u)" | grep -F "gateway run" | grep -v grep | '
                 'awk "{print \\$1}" || true').split()
     if not ppids:
@@ -317,6 +344,14 @@ def cmd_plan(_: argparse.Namespace) -> int:
 
 
 def cmd_apply(_: argparse.Namespace) -> int:
+    apply()
+    if gateway_running():
+        print("NOTE: the gateway is running; restart it for changes to take effect.")
+    return cmd_verify(_)
+
+
+def apply() -> None:
+    """Write the overlay (config merge + managed files) to the host. Raises SystemExit on failure."""
     current, sha, merged = build()
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     if not show_diff(current, merged):
@@ -326,18 +361,140 @@ def cmd_apply(_: argparse.Namespace) -> int:
                   stdin=merged.encode()).strip())
     for name, remote, _cur, wanted in file_changes():
         print(ssh(FILE_SCRIPT, remote, stamp, stdin=wanted.encode()).strip())
-    if gateway_running():
-        print("NOTE: the gateway is running; restart it for changes to take effect.")
-    return cmd_verify(_)
 
 
-def cmd_verify(_: argparse.Namespace) -> int:
+# Problems an upgrade can raise that need the operator's review rather than a rollback:
+# a new bundled skill or plugin, or one that's gone (D13 stops and asks; see agora.hermes_upgrade).
+REVIEW_PREFIXES = ("SKILL ", "PLUGIN   bundled ")
+
+
+def needs_review(problem: str) -> bool:
+    return problem.startswith(REVIEW_PREFIXES) and ("neither kept nor disabled" in problem
+                                                    or " is new " in problem or " is gone" in problem)
+
+
+MACHINES = AGENT_DIR / "overlay" / "machines.yaml"
+REGISTRY_REMOTE = ".hermes/gateway-connections.json"
+OPENCODE_LOCK = REPO / "agents" / "opencode" / "version.lock"
+REGISTRY_FIELDS = ("kind", "user", "host", "keyPath", "agentExec")
+
+MACHINE_SCRIPT = r'''key=$1 bin=$2 alias=${3:-}
+echo "@@registry"; cat "$HOME/.hermes/gateway-connections.json" 2>/dev/null || true
+printf '\n@@key\n'; if [ -f "$key" ]; then stat -f %Lp "$key"; ssh-keygen -lf "$key" | awk '{print $2}'; fi
+printf '\n@@hostkey\n'; ssh-keygen -F localhost -l -f "$HOME/.ssh/known_hosts" 2>/dev/null | awk '/ED25519/ {print $3}'
+printf '\n@@hop\n'
+ssh -n -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 -i "$key" \
+  coder@localhost "id -un; $bin --version </dev/null" 2>&1 || echo "exit $?"
+printf '\n@@alias\n'
+if [ -n "$alias" ]; then ssh -n -T -o ConnectTimeout=10 "$alias" id -un 2>&1 || echo "exit $?"; fi
+'''
+
+
+def parse_sections(out: str) -> dict[str, str]:
+    """Split '@@name' sections of a remote script's output."""
+    sections: dict[str, list[str]] = {}
+    current = None
+    for line in out.splitlines():
+        if line.startswith("@@"):
+            current = line[2:].strip()
+            sections[current] = []
+        elif current is not None:
+            sections[current].append(line)
+    return {k: "\n".join(v).strip() for k, v in sections.items()}
+
+
+def machine_problems_from(name: str, want: dict, sections: dict[str, str], opencode_version: str) -> list[str]:
+    """Checks for one machine (T-PIPE-02), from MACHINE_SCRIPT's output. Pure, for tests."""
+    problems = []
+    try:
+        entries = json.loads(sections.get("registry") or "{}").get("connections") or []
+    except json.JSONDecodeError:
+        entries = None
+        problems.append(f"MACHINE  ~/{REGISTRY_REMOTE} is not valid JSON")
+    if entries is not None:
+        entry = next((e for e in entries if isinstance(e, dict) and e.get("id") == name), None)
+        if entry is None:
+            problems.append(f"MACHINE  {name} is not in ~/{REGISTRY_REMOTE} (hermes machines add …)")
+        else:
+            for field in REGISTRY_FIELDS:
+                if entry.get(field) != want[field]:
+                    problems.append(f"MACHINE  {name}.{field} is {entry.get(field)!r}, expected {want[field]!r}")
+    key = (sections.get("key") or "").split()
+    if not key:
+        problems.append(f"MACHINE  {name} key {want['keyPath']} is missing")
+    else:
+        if key[0] != "600":
+            problems.append(f"MACHINE  {name} key mode is {key[0]}, expected 600")
+        if len(key) < 2 or key[1] != want["key_fingerprint"]:
+            problems.append(f"MACHINE  {name} key fingerprint differs from overlay/machines.yaml")
+    if sections.get("hostkey") != want["host_key_fingerprint"]:
+        problems.append(f"MACHINE  {name}: localhost ED25519 host key in known_hosts is "
+                        f"{sections.get('hostkey') or 'missing'}, expected {want['host_key_fingerprint']}")
+    hop = (sections.get("hop") or "").splitlines()
+    expected_hop = [want["user"], f"opencode {opencode_version}"]
+    if hop != expected_hop:
+        problems.append(f"MACHINE  {name} hop as {want['user']}@{want['host']} returned {' | '.join(hop) or 'nothing'!r}, "
+                        f"expected {' | '.join(expected_hop)!r}")
+    alias = want.get("ssh_alias")
+    if alias and sections.get("alias") != want["user"]:
+        problems.append(f"MACHINE  {name}: ssh alias {alias} (~/.ssh/config, git fetch) returned "
+                        f"{sections.get('alias') or 'nothing'!r}, expected {want['user']!r}")
+    return problems
+
+
+def machine_problems() -> list[str]:
+    machines = load_plain(MACHINES)
+    opencode_version = read_lock(OPENCODE_LOCK)["version"]
+    problems = []
+    for name, want in machines.items():
+        out = ssh(MACHINE_SCRIPT, want["keyPath"], want["opencode"], want.get("ssh_alias", ""))
+        problems += machine_problems_from(name, want, parse_sections(out), opencode_version)
+    return problems
+
+
+# GitHub CLI (T-PIPE-04): pinned binary, logged in from the .env token (gh's own file store, not the Keychain, so
+# unattended pushes work after a reboot with nobody logged in), and git getting credentials through gh. Hermes strips
+# GITHUB_TOKEN from every command it runs, so gh's login is how its commands reach GitHub. Token values never printed.
+GH_SCRIPT = r'''bin=$1 link=$2
+printf '@@sha\n'; shasum -a 256 "$bin" 2>/dev/null | awk '{print $1}'
+printf '@@link\n'; readlink "$link"
+printf '@@auth\n'; "$link" auth status --hostname github.com >/dev/null 2>&1 && echo ok || echo "not logged in"
+printf '@@store\n'; stat -f %Lp ~/.config/gh/hosts.yml 2>/dev/null || echo missing
+printf '@@match\n'
+a=$("$link" auth token --hostname github.com 2>/dev/null | tr -d '\n' | shasum -a 256)
+b=$(sed -n 's/^GITHUB_TOKEN=//p' ~/.hermes/.env | tr -d '\n' | shasum -a 256)
+[ -n "$a" ] && [ "$a" = "$b" ] && echo same || echo differs
+printf '@@helper\n'; git config --global --get-all credential.https://github.com.helper | tail -1
+'''
+
+
+def gh_problems_from(sections: dict[str, str], lock: dict[str, str]) -> list[str]:
+    checks = [
+        ("sha", lock["binary_sha256"], "binary sha256 differs from tools/gh.lock"),
+        ("link", lock["binary"], f"~/.local/bin/gh does not point to {lock['binary']}"),
+        ("auth", "ok", "not logged in to github.com (gh auth status)"),
+        ("store", "600", "~/.config/gh/hosts.yml is missing or not mode 600"),
+        ("match", "same", "gh's token differs from GITHUB_TOKEN in ~/.hermes/.env (rotate both: push-env, then log in again)"),
+        ("helper", f"!{lock['symlink']} auth git-credential", "git does not get github.com credentials through gh (gh auth setup-git)"),
+    ]
+    return [f"GH       {text}" for key, want, text in checks if sections.get(key, "").strip() != want]
+
+
+def gh_problems() -> list[str]:
+    lock = read_lock(GH_LOCK)
+    return gh_problems_from(parse_sections(ssh(GH_SCRIPT, lock["binary"], lock["symlink"])), lock)
+
+
+def verify_problems(expected_commit: str | None = None, *, daemon: bool = True) -> list[str]:
+    """Everything verify checks. expected_commit defaults to version.lock's (an upgrade passes its target).
+    daemon=False skips the gateway-process check (an upgrade verifies while the gateway is held)."""
     problems: list[str] = []
 
     lock = read_lock()
+    expected = expected_commit or lock["commit"]
     head = ssh('git -C "$1" rev-parse HEAD && git -C "$1" status --porcelain', lock["install_dir"]).split("\n", 1)
-    if head[0].strip() != lock["commit"]:
-        problems.append(f"VERSION  checkout at {head[0].strip()[:12]}, version.lock says {lock['commit'][:12]}")
+    if head[0].strip() != expected:
+        problems.append(f"VERSION  checkout at {head[0].strip()[:12]}, expected {expected[:12]}")
     if len(head) > 1 and head[1].strip():
         problems.append("VERSION  checkout has local changes")
 
@@ -351,14 +508,22 @@ def cmd_verify(_: argparse.Namespace) -> int:
     problems += plugin_problems(host_plugins(), inv, overlay)
     problems += [f"FILE     ~/{remote} differs from overlay/{name}" for name, remote, _c, _w in file_changes()]
     problems += marker_problems()
-    problems += daemon_problems()
+    problems += daemon_problems(process=daemon)
+    problems += machine_problems()
+    problems += gh_problems()
+    return problems
 
+
+def cmd_verify(_: argparse.Namespace) -> int:
+    lock = read_lock()
+    problems = verify_problems()
     if problems:
         print("\n".join(problems))
         print(f"FAIL: {len(problems)} problem(s).")
         return 1
     print(f"OK: Hermes {lock['version']} @ {lock['commit'][:12]}, overlay matches, "
-          "no unlisted skills or plugins, daemon installed and running.")
+          "no unlisted skills or plugins, daemon installed and running, SSH machines as recorded, "
+          f"gh {read_lock(GH_LOCK)['version']} logged in.")
     return 0
 
 

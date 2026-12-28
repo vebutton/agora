@@ -108,3 +108,66 @@ def test_local_overlay_merges_over_committed(tmp_path, monkeypatch):
 def test_local_overlay_optional(tmp_path, monkeypatch):
     monkeypatch.setattr(ho, "OVERLAY_LOCAL", tmp_path / "absent.yaml")
     assert ho.load_overlay() == ho.load_plain(ho.OVERLAY)
+
+
+def _machine_ok_sections(want: dict) -> dict[str, str]:
+    import json
+    entry = {"id": "coder-local", **{f: want[f] for f in ho.REGISTRY_FIELDS}}
+    return {
+        "registry": json.dumps({"connections": [{"id": "local", "kind": "local"}, entry]}),
+        "key": f"600\n{want['key_fingerprint']}",
+        "hostkey": want["host_key_fingerprint"],
+        "hop": "coder\nopencode v2.6.4",
+        "alias": "coder",
+    }
+
+
+def test_machine_checks_pass_on_recorded_state():
+    want = ho.load_plain(ho.MACHINES)["coder-local"]
+    assert ho.machine_problems_from("coder-local", want, _machine_ok_sections(want), "v2.6.4") == []
+
+
+def test_machine_checks_catch_each_drift():
+    import json
+    want = ho.load_plain(ho.MACHINES)["coder-local"]
+    s = _machine_ok_sections(want)
+    reg = json.loads(s["registry"])
+    reg["connections"][1]["agentExec"] = False
+    s.update(registry=json.dumps(reg), key="644\nSHA256:other", hostkey="", hop="exit 255", alias="exit 255")
+    problems = ho.machine_problems_from("coder-local", want, s, "v2.6.4")
+    text = "\n".join(problems)
+    assert "agentExec" in text and "mode is 644" in text and "fingerprint differs" in text
+    assert "host key" in text and "hop" in text and "ssh alias" in text
+    assert len(problems) == 6
+
+
+def test_machine_missing_from_registry():
+    want = ho.load_plain(ho.MACHINES)["coder-local"]
+    s = _machine_ok_sections(want) | {"registry": '{"connections": []}'}
+    assert ho.machine_problems_from("coder-local", want, s, "v2.6.4") == [
+        "MACHINE  coder-local is not in ~/.hermes/gateway-connections.json (hermes machines add …)"]
+
+
+def test_parse_sections():
+    assert ho.parse_sections("noise\n@@a\n1\n2\n@@b\n\n@@c\nx\n") == {"a": "1\n2", "b": "", "c": "x"}
+
+
+GH_LOCK_FIXTURE = {"binary_sha256": "abc", "binary": "/Users/hermes/.local/opt/gh/v9/bin/gh",
+                   "symlink": "/Users/hermes/.local/bin/gh"}
+GH_OK = {"sha": "abc", "link": "/Users/hermes/.local/opt/gh/v9/bin/gh", "auth": "ok", "store": "600",
+         "match": "same", "helper": "!/Users/hermes/.local/bin/gh auth git-credential"}
+
+
+def test_gh_ok():
+    assert ho.gh_problems_from(GH_OK, GH_LOCK_FIXTURE) == []
+
+
+def test_gh_drift_and_rotation():
+    bad = {**GH_OK, "sha": "zzz", "auth": "not logged in", "store": "644", "match": "differs", "helper": ""}
+    problems = ho.gh_problems_from(bad, GH_LOCK_FIXTURE)
+    assert len(problems) == 5 and all(p.startswith("GH ") for p in problems)
+    assert any("rotate both" in p for p in problems)
+
+
+def test_gh_missing_sections():
+    assert len(ho.gh_problems_from({}, GH_LOCK_FIXTURE)) == 6

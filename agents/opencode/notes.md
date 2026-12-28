@@ -114,7 +114,31 @@ restores the golden tests and runs `swift test` itself; every assistant message 
 `config.json`; system policies root:wheel 644, not writable by `coder`, content = `overlay/system-policies.json` (parsed
 JSON); `OPENCODE_DISABLE_AUTOUPDATE=1` in `.zshenv`, no `~/.opencode/bin` copy; key file 600 and exported (value
 never read out); `opencode models --standalone` = `omlx/agora-main` only (`--standalone` doesn't start the service);
-no OpenCode process. 17/17 on 2026-12-18. Its first run caught a stale `config=` path in `version.lock`.
+no OpenCode process. 17/17 on 2026-12-18. Now 22: `agora-run-summary` and `agora-attribute` hashes, git identity = `config.local.yaml`, `user.useConfigOnly` (22/22 on 2026-12-27). Its first run caught a stale `config=` path in `version.lock`.
+
+## Commit attribution (D22, 2026-12-27) **[tested]**
+- **Identity:** `coder`'s global git `user.name`/`user.email` are the operator's (same as the operator's own commits),
+  from the gitignored `overlay/config.local.yaml` (template `config.local.yaml.example`), plus `user.useConfigOnly
+  true` so git never makes up `coder@<host>.local` again (it did in the first T-PIPE-02 run, when the identity was
+  missing). Applied by hand over SSH with `git config --global`, backup `~/.gitconfig.agora-bak-<UTC>`; verify checks it.
+- **`agora-attribute`** (`overlay/bin/`, deployed to `~coder/.local/bin/`, verify-checked). The skill's step 5 runs it
+  after OpenCode exits and before the referee: it rewrites the task's commits (`git rebase --exec 'git commit --amend
+  --no-edit --reset-author --trailer …'`, with `trailer.ifexists=replace`, so it's safe to re-run after a follow-up run)
+  and prints `ATTRIBUTED <sha>`. `--check` holds the rules, and the referee calls it: no merges, author = configured
+  identity, exactly one `Assisted-by: OpenCode <version>:<model>` that isn't the alias, no `Signed-off-by` or
+  `Co-authored-by`.
+- **Why rewrite in code instead of asking OpenCode:** the trailer must name the model actually served, which OpenCode
+  doesn't know (its run log and oMLX's completion response both carry only the alias). And a prompt can be ignored.
+  It runs before the referee because changing a commit changes its SHA.
+- **Where the served model comes from:** oMLX's `model_settings.json` (operator's home, world-readable) maps the folder
+  to `model_alias: agora-main`. The script takes that folder, then requires the server log (`logs/server.log*`) to
+  show `Chat completion: model=<folder>` between the run files' creation and last-change times. If it doesn't, it stops
+  rather than guess. Other clients' completions can share the window (Hermes uses the same alias), so this confirms
+  the folder answered, not that every request was OpenCode's.
+- The version comes from the pinned binary (`opencode v2.6.4` → `2.6.4`). The first test caught the `v`.
+- Tested: unit cases on a throwaway branch (wrong author reset, old SHA rejected, re-run keeps one trailer, empty
+  window stops, `Signed-off-by` rejected, dirty tree refused), then an e2e from cron (SMOKE-3, below the Hermes notes'
+  "End-to-end run").
 
 ## Open
 - AGENTS.md rules are a first cut; T-PIPE-03 adds caps and stuck detection, T-PIPE-02 the task-file contract.
