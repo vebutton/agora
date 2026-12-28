@@ -150,3 +150,24 @@ def test_machine_missing_from_registry():
 
 def test_parse_sections():
     assert ho.parse_sections("noise\n@@a\n1\n2\n@@b\n\n@@c\nx\n") == {"a": "1\n2", "b": "", "c": "x"}
+
+
+GH_LOCK_FIXTURE = {"binary_sha256": "abc", "binary": "/Users/hermes/.local/opt/gh/v9/bin/gh",
+                   "symlink": "/Users/hermes/.local/bin/gh"}
+GH_OK = {"sha": "abc", "link": "/Users/hermes/.local/opt/gh/v9/bin/gh", "auth": "ok", "store": "600",
+         "match": "same", "helper": "!/Users/hermes/.local/bin/gh auth git-credential"}
+
+
+def test_gh_ok():
+    assert ho.gh_problems_from(GH_OK, GH_LOCK_FIXTURE) == []
+
+
+def test_gh_drift_and_rotation():
+    bad = {**GH_OK, "sha": "zzz", "auth": "not logged in", "store": "644", "match": "differs", "helper": ""}
+    problems = ho.gh_problems_from(bad, GH_LOCK_FIXTURE)
+    assert len(problems) == 5 and all(p.startswith("GH ") for p in problems)
+    assert any("rotate both" in p for p in problems)
+
+
+def test_gh_missing_sections():
+    assert len(ho.gh_problems_from({}, GH_LOCK_FIXTURE)) == 6

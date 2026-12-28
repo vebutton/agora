@@ -36,6 +36,7 @@ OVERLAY = AGENT_DIR / "overlay" / "config.yaml"
 OVERLAY_LOCAL = AGENT_DIR / "overlay" / "config.local.yaml"
 INVENTORY = AGENT_DIR / "overlay" / "inventory.yaml"
 VERSION_LOCK = AGENT_DIR / "version.lock"
+GH_LOCK = AGENT_DIR / "tools" / "gh.lock"
 
 HOST = "agora-hermes-ts"
 HERMES_BIN = "/Users/hermes/.local/bin/hermes"  # always the full path (notes.md)
@@ -451,6 +452,39 @@ def machine_problems() -> list[str]:
     return problems
 
 
+# GitHub CLI (T-PIPE-04): pinned binary, logged in from the .env token (gh's own file store, not the Keychain, so
+# unattended pushes work after a reboot with nobody logged in), and git getting credentials through gh. Hermes strips
+# GITHUB_TOKEN from every command it runs, so gh's login is how its commands reach GitHub. Token values never printed.
+GH_SCRIPT = r'''bin=$1 link=$2
+printf '@@sha\n'; shasum -a 256 "$bin" 2>/dev/null | awk '{print $1}'
+printf '@@link\n'; readlink "$link"
+printf '@@auth\n'; "$link" auth status --hostname github.com >/dev/null 2>&1 && echo ok || echo "not logged in"
+printf '@@store\n'; stat -f %Lp ~/.config/gh/hosts.yml 2>/dev/null || echo missing
+printf '@@match\n'
+a=$("$link" auth token --hostname github.com 2>/dev/null | tr -d '\n' | shasum -a 256)
+b=$(sed -n 's/^GITHUB_TOKEN=//p' ~/.hermes/.env | tr -d '\n' | shasum -a 256)
+[ -n "$a" ] && [ "$a" = "$b" ] && echo same || echo differs
+printf '@@helper\n'; git config --global --get-all credential.https://github.com.helper | tail -1
+'''
+
+
+def gh_problems_from(sections: dict[str, str], lock: dict[str, str]) -> list[str]:
+    checks = [
+        ("sha", lock["binary_sha256"], "binary sha256 differs from tools/gh.lock"),
+        ("link", lock["binary"], f"~/.local/bin/gh does not point to {lock['binary']}"),
+        ("auth", "ok", "not logged in to github.com (gh auth status)"),
+        ("store", "600", "~/.config/gh/hosts.yml is missing or not mode 600"),
+        ("match", "same", "gh's token differs from GITHUB_TOKEN in ~/.hermes/.env (rotate both: push-env, then log in again)"),
+        ("helper", f"!{lock['symlink']} auth git-credential", "git does not get github.com credentials through gh (gh auth setup-git)"),
+    ]
+    return [f"GH       {text}" for key, want, text in checks if sections.get(key, "").strip() != want]
+
+
+def gh_problems() -> list[str]:
+    lock = read_lock(GH_LOCK)
+    return gh_problems_from(parse_sections(ssh(GH_SCRIPT, lock["binary"], lock["symlink"])), lock)
+
+
 def verify_problems(expected_commit: str | None = None, *, daemon: bool = True) -> list[str]:
     """Everything verify checks. expected_commit defaults to version.lock's (an upgrade passes its target).
     daemon=False skips the gateway-process check (an upgrade verifies while the gateway is held)."""
@@ -476,6 +510,7 @@ def verify_problems(expected_commit: str | None = None, *, daemon: bool = True) 
     problems += marker_problems()
     problems += daemon_problems(process=daemon)
     problems += machine_problems()
+    problems += gh_problems()
     return problems
 
 
@@ -487,7 +522,8 @@ def cmd_verify(_: argparse.Namespace) -> int:
         print(f"FAIL: {len(problems)} problem(s).")
         return 1
     print(f"OK: Hermes {lock['version']} @ {lock['commit'][:12]}, overlay matches, "
-          "no unlisted skills or plugins, daemon installed and running, SSH machines as recorded.")
+          "no unlisted skills or plugins, daemon installed and running, SSH machines as recorded, "
+          f"gh {read_lock(GH_LOCK)['version']} logged in.")
     return 0
 
 

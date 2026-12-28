@@ -193,6 +193,10 @@
     (`git -c credential.helper=…` included): the push step needs a helper that reads it from the file.
     `agora-sandbox` `main` (classic protection): PR required, 0 approvals, no force-push or deletion, signatures off; gap:
     admins can bypass (`enforce_admins` off) — proposed to turn on. Hermes has no `gh` CLI (use the API or install it).
+  - 2026-12-28: **`gh` v2.108.0 pinned for `hermes`** (native route for the bundled `github` skill; Hermes strips
+    `GITHUB_TOKEN` from commands by design, so env passthrough can't work). Logged in from the `.env` token into gh's
+    file store, `gh auth setup-git`; verify checks it (`GH` lines). Tested from cron. Next: push by SHA from the bare
+    copy + PR via the `github` skill on agora-sandbox (and a refused push to `main`); our skill: never merge.
 - [ ] T-PIPE-05 Pipeline smoke test with a dummy Plane ticket
   - Referee gates on the tests at the exact SHA, run as `coder`. Add a **provenance metric** (decision 2026-12-27): for each
     task, compare the files changed in its commits with the edits in OpenCode's session record and record who wrote them

@@ -277,6 +277,32 @@ sequence). Never `hermes update`: the marker refuses it and it can't target a pi
   no-op SSH login as `coder`. Stops when no Webapp tab is open (tested 2026-12-27). Harmless to `device=`; the Gateways
   page shows it as connecting/offline. Don't use that page's Connect or Remote updates on it.
 
+## GitHub access (T-PIPE-04, 2026-12-28) **[upstream: source + tested]**
+- **Token:** the operator's fine-grained PAT (D22), `GITHUB_TOKEN` in the vault, delivered to `~/.hermes/.env` with
+  push-env. Expires 2027-12-28. Scope: selected repos (now `agora-sandbox` only), Contents and Pull requests read/write,
+  nothing else. Probed with requests that create nothing (invalid ref / PR → 422 where allowed, 403 elsewhere).
+- **Why Contents write:** pushing a branch is a Contents write; the Pull requests permission only covers the PR
+  record, and a PR needs its head branch on GitHub first. Branch protection on `main` still applies to the token.
+- **Hermes strips `GITHUB_TOKEN` from every command it runs** (Tier-1, `terminal_backends/local_env_policy.py`
+  `_ALWAYS_STRIP_KEYS`). Neither a skill's `required_environment_variables` nor `terminal.env_passthrough` can override
+  it (`_filter_secret_env`: "never an env_passthrough registration"). Tested from cron: `GITHUB_TOKEN-unset`. So the
+  `.env` copy serves only Hermes's internal GitHub calls (skills hub), and it can never ride to `coder-local`.
+- **Native route: `gh`** (the bundled `github` skill expects `gh auth status` to pass, then uses `gh` for everything;
+  its curl fallback puts the token in argv, which any local account can read with `ps`). Pinned v2.108.0 under
+  `~/.local/opt/gh/` + symlink `~/.local/bin/gh` (`agents/hermes/tools/gh.lock`; checked: release checksum, build
+  attestation, Developer ID signature, notarized). No brew, no sudo; `gh` never self-updates.
+- **Login:** `sed -n 's/^GITHUB_TOKEN=//p' ~/.hermes/.env | gh auth login --hostname github.com --git-protocol https
+  --insecure-storage --with-token`, then `gh auth setup-git`. File store (`~/.config/gh/hosts.yml`, 600), not the
+  Keychain: after a reboot with nobody logged in, `hermes`'s Keychain can be locked and unattended pushes would fail.
+  Same exposure as `.env` (same account, 600). Stripping guards against accidental leaks to children; the account
+  boundary (`coder` can't read either file) is the real one (D19).
+- **Rotation:** regenerate on GitHub → `ansible-vault edit .env.local` → `scripts/push-env.sh GITHUB_TOKEN
+  agora-hermes-ts .hermes/.env` → re-run the login line on the host → gateway SIGUSR1. Verify flags a mismatch.
+- **Verify** (`agora.hermes_overlay verify`, `GH` lines): binary sha256 = lock, symlink, logged in, `hosts.yml` 600,
+  gh token = `.env` token (hashes compared on the host), git's github.com credential helper = gh.
+- Tested from cron (inside the gateway): `gh auth status` logged in, git helper set.
+- `~/.gitconfig` did not exist before `setup-git` (no backup needed); it now holds only the two gh helper entries.
+
 ## Service on macOS (affects T-HERMES-04)
 - `hermes gateway install` makes a per-user **LaunchAgent** (`ai.hermes.gateway`), so it
   doesn't start without a login. Upstream documents **no LaunchDaemon or system mode on macOS**
