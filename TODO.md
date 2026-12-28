@@ -202,6 +202,12 @@
     (0 approvals, no checks). It does not stop the token merging a PR: "Hermes never merges" is a skill rule, not
     GitHub-enforceable (a required approval would block the operator too, as PR author). Apply the same to each
     project repo when it's added to the PAT.
+  - 2026-12-28: **first GitHub round trip passed** (SBX-1 on agora-sandbox, PR #2; `agents/hermes/notes.md` → "GitHub
+    access"). Skill v0.5.0: step 7 pushes the tested SHA by name, step 8 opens the PR with `gh`, never merge/push `main`.
+    `agora-attribute` now rewrites only unattributed commits (follow-up pushes stay fast-forward). `coder` clones
+    public repos from GitHub without credentials. Protection: a commit in no PR is refused; pushing a PR's head to
+    `main` merges it (my test merged PR #2 that way). Open: private repos (`coder` can't clone without a token);
+    sandbox reset (the fixture task is now done on `main`); Plane and Discord.
 - [ ] T-PIPE-05 Pipeline smoke test with a dummy Plane ticket
   - Referee gates on the tests at the exact SHA, run as `coder`. Add a **provenance metric** (decision 2026-12-27): for each
     task, compare the files changed in its commits with the edits in OpenCode's session record and record who wrote them

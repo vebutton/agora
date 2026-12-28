@@ -1,7 +1,7 @@
 ---
 name: agora-opencode
 description: "Hand coding work to OpenCode on the coder-local machine: start, resume and report a run."
-version: 0.4.0
+version: 0.5.0
 author: agora
 license: MIT
 platforms: [macos]
@@ -30,7 +30,7 @@ afterwards and records who wrote each changed file, so a task you code yourself 
 5. Never use the interactive TUI, `opencode serve`, `--server` or `--attach`. Only `opencode run --standalone`.
 6. A run that exits non-zero, times out, or leaves no new commit is a failure. Report it as one; never as done.
 
-## Layout (provisional until GitHub is wired)
+## Layout
 
 | What (on coder-local unless noted) | Where |
 |---|---|
@@ -38,6 +38,10 @@ afterwards and records who wrote each changed file, so a task you code yourself 
 | Task worktree | `~/work/tasks/<task>` on branch `task/<task>` |
 | Run files | `~/work/runs/<task>/<n>.prompt.md`, `<n>.jsonl` (output), `<n>.err`, `<n>.rc` (exit code) |
 | Your bare copy (your account, not coder-local) | `~/work/repos/<repo>.git` |
+| PR bodies (your account) | `~/work/prs/<task>.md` |
+
+`<repo>` is the repository name, `<owner>/<repo>` its GitHub name (from the ticket). coder-local clones from GitHub
+without credentials; it never pushes.
 
 `<task>` is the ticket id (for example `VOL-12`). `<n>` counts runs for that task: 1, 2, 3...
 
@@ -115,14 +119,15 @@ the attributed commit SHA (from `ATTRIBUTED`), the commit list, and the summary'
 changed, whether OpenCode says the tests passed, anything left undone. The referee's result decides whether the task
 is done, not OpenCode's own claim.
 
-**7. Hand the tested commit to your copy** (after the referee has recorded the SHA it tested). These commands run on
+**7. Hand the tested commit to GitHub** (after the referee has recorded the SHA it tested). These commands run on
 your own account, without `device`, in your bare copy `~/work/repos/<repo>.git`. It fetches from coder-local over SSH
-(the host alias `coder-local` in your `~/.ssh/config`).
+(the host alias `coder-local` in your `~/.ssh/config`) and pushes to GitHub with your `gh` login (git gets its
+credentials through `gh`; nothing to set up).
 
 First time for a repository only:
 
 ```
-terminal(command="git clone -q --bare coder-local:work/repos/<repo> ~/work/repos/<repo>.git && cd ~/work/repos/<repo>.git && git remote rename origin coder && git config remote.coder.fetch '+refs/heads/*:refs/remotes/coder/*'")
+terminal(command="git clone -q --bare coder-local:work/repos/<repo> ~/work/repos/<repo>.git && cd ~/work/repos/<repo>.git && git remote rename origin coder && git config remote.coder.fetch '+refs/heads/*:refs/remotes/coder/*' && git remote add github https://github.com/<owner>/<repo>.git")
 ```
 
 Each handoff:
@@ -133,8 +138,33 @@ terminal(command="cd ~/work/repos/<repo>.git && git fetch -q coder && git rev-pa
 
 The printed SHA must equal the SHA the referee tested. If it differs, something was committed after the test: stop,
 push nothing, and report both SHAs. Inspect the change with `git log` or `git show <sha>` if needed; that works
-without checking anything out. Pushing to GitHub is not set up yet: stop after the check and report the SHA. When it
-is, push that SHA by name, never the branch: `git push <remote> "${sha}:refs/heads/task/<task>"`.
+without checking anything out. If it matches, push that SHA by name, never a branch name:
+
+```
+terminal(command="cd ~/work/repos/<repo>.git && sha=<tested SHA> && git push -q github \"${sha}:refs/heads/task/<task>\" && git ls-remote github refs/heads/task/<task>")
+```
+
+The `ls-remote` line must show the tested SHA. A push that is refused as non-fast-forward means the branch on GitHub
+has commits this task doesn't: stop and report; never force-push.
+
+**8. Open the pull request** (first handoff of a task only; later pushes update the same PR). Write the body with
+`write_file` to `~/work/prs/<task>.md` (your account, no `device`). It must contain:
+
+- the ticket id and link, and a one-line summary of the change;
+- `Unattended run`: coded by OpenCode on coder-local, tested and pushed by you;
+- the model (the `Assisted-by` value from step 5), the OpenCode session id(s), and the run count;
+- the tested SHA and the referee's full output;
+- the OpenCode tool-call list from step 5.
+
+Then:
+
+```
+terminal(command="gh pr create --repo <owner>/<repo> --base main --head task/<task> --title '<task>: <summary>' --body-file ~/work/prs/<task>.md")
+```
+
+Record the PR URL it prints on the ticket. For anything else on GitHub (reading checks, review comments), use the
+`github` skill, but skip its auth setup: `gh` is already logged in. **Never merge, approve or close a pull request,
+never push to `main`, and never force-push.** The operator merges.
 
 ## Pitfalls
 

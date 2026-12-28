@@ -301,6 +301,18 @@ sequence). Never `hermes update`: the marker refuses it and it can't target a pi
 - **Verify** (`agora.hermes_overlay verify`, `GH` lines): binary sha256 = lock, symlink, logged in, `hosts.yml` 600,
   gh token = `.env` token (hashes compared on the host), git's github.com credential helper = gh.
 - Tested from cron (inside the gateway): `gh auth status` logged in, git helper set.
+- **First GitHub round trip** (2026-12-28, cron `agora-sandbox-run`, ~2 min, skill v0.5.0, task SBX-1 on
+  `agora-sandbox`): OpenCode → `agora-attribute` (`a765d36` → `f7d3aa1`) → referee 8/8 `TESTED f7d3aa1` → fetch, tip =
+  tested SHA → `git push github "${sha}:refs/heads/task/SBX-1"` (git authenticated through gh) → `gh pr create`: PR #2,
+  author the operator, head = tested SHA, body with ticket note, "Unattended run", model, session, tested SHA, referee
+  and attribution output, tool calls. Checked independently on GitHub.
+- **Protection test, and what it taught:** pushing the PR's head SHA to `main` (as `hermes`) **succeeded and marked
+  PR #2 merged**. That is GitHub's command-line merge: a push of a PR's commits to the base branch is allowed once the
+  PR meets the branch's rules (0 approvals, no checks), with admins bound or not. A commit in no PR was refused
+  (`GH006 … Changes must be made through a pull request`). So `main` is safe from stray commits, but merging (API, or
+  pushing the head to `main`) is open to the token and only the skill rule stops it. A required approval would close
+  it but also blocks the operator (the PR author can't approve). Possible later fix: a ruleset or status check that
+  only the operator can satisfy; not needed while the skill rule holds.
 - `~/.gitconfig` did not exist before `setup-git` (no backup needed); it now holds only the two gh helper entries.
 
 ## Service on macOS (affects T-HERMES-04)
