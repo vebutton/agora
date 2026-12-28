@@ -186,6 +186,13 @@
     log), and `--check` is the referee's rule (stand-in referee calls it). Skill v0.4.0 step 5; verify 22/22; e2e from
     cron passes (SMOKE-3; `agents/hermes/notes.md`). Left: PAT (vault → push-env), `main` ruleset check, push + PR body,
     Plane and Discord.
+  - 2026-12-28: **PAT delivered.** Operator's fine-grained PAT, expires 2027-12-28, repo `agora-sandbox` only (the test
+    repo), as `GITHUB_TOKEN` in `~hermes/.hermes/.env` (template `.env.local.example`). Probed with requests that create
+    nothing: sandbox Contents and Pull requests write accepted (422 on invalid input), Administration refused; every other
+    repo refused (403). The first probe caught Contents left read-only (operator fixed). Never pass the token in argv
+    (`git -c credential.helper=…` included): the push step needs a helper that reads it from the file.
+    `agora-sandbox` `main` (classic protection): PR required, 0 approvals, no force-push or deletion, signatures off; gap:
+    admins can bypass (`enforce_admins` off) — proposed to turn on. Hermes has no `gh` CLI (use the API or install it).
 - [ ] T-PIPE-05 Pipeline smoke test with a dummy Plane ticket
   - Referee gates on the tests at the exact SHA, run as `coder`. Add a **provenance metric** (decision 2026-12-27): for each
     task, compare the files changed in its commits with the edits in OpenCode's session record and record who wrote them
