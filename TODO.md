@@ -168,6 +168,10 @@
     step 7 handoff, tip = tested SHA. Skill v0.3.0 adds an OpenCode activity summary to the report (`agora-run-summary`
     on `coder`, in the OpenCode overlay, verify-checked) so dashboard sessions show what OpenCode did.
     **Left for T-PIPE-02:** reboot test (operator: reboot + FileVault unlock), then the `security-guidance` decision.
+  - 2026-12-27: **reboot test passed.** Operator rebooted and unlocked FileVault, nobody logged in. At 42 s uptime: Hermes
+    verify OK (daemon running, live hop to `coder`), endpoint check OK (first completion 21 s, cold model), OpenCode verify
+    19/19. A cron job created after the reboot ran the full end-to-end again (SMOKE-2, ~80 s): referee 7/7, tip = tested
+    SHA `709399b`. **Left for T-PIPE-02:** only the `security-guidance` plugin decision.
   - 2026-12-26 (earlier): **waiting on research.** Operator: use Hermes's own mechanism for driving coding agents rather than a
     custom one (an SSH dispatcher was proposed and rejected); LaunchDaemon effort is not a factor. Hermes ships an optional
     `opencode` skill (terminal/process tools, `--attach`) that assumes same-account execution. Brief for Sage
