@@ -200,3 +200,30 @@ rule. The earlier "don't touch `.atlas/overview.md`" note above no longer applie
 **Decisions (operator):** T-PIPE-02 is the next task, ahead of T-HERMES-08. UPS/KVM is out of scope (another
 assistant handles it; O9 closed); agora only needs its services to restart on their own after a reboot, now part of
 T-PIPE-02's done-when.
+
+## 2026-12-26/27 — Session 5: Hermes v1.1.1, T-PIPE-02 closed, D22 attribution built
+
+**Closed:** T-HERMES-08, T-HERMES-09 (upgrade routine; Hermes v1.0.0 → v1.1.1), T-PIPE-02. T-PIPE-04's token-free
+pieces done. Branch `feat/t-hermes-08-upgrade`.
+
+**Upgrade routine:** fix-forward with a full copy, no rehearsal, no automatic rollback (operator: rollback has more cons
+than pros). Non-admin gateway restart = `kill -USR1 <pid>` (drains, exits 75, launchd relaunches via the wrapper).
+Settings walk-through: `cron.proactive` and `display.prompt_suggestion` on; never trim to save local-model calls.
+
+**T-PIPE-02:** the operator rejected a custom `opencode serve` mechanism in favour of Hermes's native one (Sage brief,
+option C): SSH machine `coder-local` (restricted key in `~coder/.ssh/authorized_keys`), own `agora-opencode` skill
+(symlinked path, 900 s cap, background runs, run files on `coder`). No `approvals.tools` rules; provenance becomes a
+referee metric (T-PIPE-05). Git handoff: Hermes keeps a bare clone, fetches over `coder-local`, checks the tip equals
+the referee-tested SHA, pushes by SHA (why: `agents/hermes/notes.md` → "Git handoff"; operator wants this in the
+shareable how-it-works doc). Found: OpenCode can exit 0 mid-task (check the work, resume with `--session`);
+`HERMES_CRON_TIMEOUT` is inactivity-based; zsh `"$sha:r…"` mangles refspecs. Tests: cron long run (660 s), e2e
+(SMOKE-1), reboot with nobody logged in (SMOKE-2). Webapp redial quirk: upstream issue drafted, not filed.
+`security-guidance` plugin on in warn mode; the referee will scan task diffs (T-PIPE-05).
+
+**D22 (attribution):** from the research project's findings. Operator as author, `Assisted-by: OpenCode <ver>:<served
+model>` trailer, operator's own fine-grained PAT, operator merges (approvals 0), no Signed-off-by, forks via the
+operator's fork only. Built: `coder` git identity (gitignored `agents/opencode/overlay/config.local.yaml`,
+`useConfigOnly`), `agora-attribute` (rewrite + `--check`; served model = oMLX `model_settings.json` alias mapping,
+confirmed in `server.log`), skill v0.4.0, verify 22/22, e2e SMOKE-3 passed (`bb6e122`).
+
+**Memories banked:** record-the-why (design reasoning goes in notes for the how-it-works doc).
