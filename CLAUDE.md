@@ -66,6 +66,11 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
   and never put a secret in argv, output or a committed file. Keychain holds only the SSH key passphrase.
 - Anything needing admin rights on the LLM host (LaunchDaemon plist install, oMLX, Podman,
   system settings) is a manual step for the operator. Write the exact commands and hand them over.
+- **Native first.** Before designing any mechanism, check what Hermes and OpenCode already ship (`hermes skills
+  list`, the optional skills, the CLI docs and source). If the native route needs a missing tool (for example `gh` for
+  the GitHub skill), propose installing it; don't route around it. Propose something custom only with a stated reason
+  the native mechanism can't work. Why: custom plumbing is code the operator has to maintain beside the vendor's, and
+  it has happened repeatedly (session state; `gh` → raw API and a hand-rolled git credential helper).
 - Ask rather than assume when something is ambiguous. Batch questions.
 - Treat research-project answers as input. Note which are tested findings and which are
   opinion, and verify version and port details live at install time.

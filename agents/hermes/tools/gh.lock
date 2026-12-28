@@ -1,0 +1,14 @@
+# GitHub CLI pin for the hermes account (T-PIPE-04). Changed only after operator go-ahead (D11).
+# Installed from the release zip into a versioned dir + symlink (no brew, no sudo); gh never self-updates.
+# Checked at install: zip sha256 = the release's checksums file, build attestation (cli/cli deployment.yml),
+# Developer ID signature, notarized.
+version=v2.108.0
+upstream=https://github.com/cli/cli
+asset=gh_2.108.0_macOS_arm64.zip
+asset_sha256=1d64e18a3b08c9c22109179b4c7e71efee59851afdcf36a67f0dbedbb77dc509
+binary_sha256=c4e10bba44aa5b8cc93233174b03479b85c9bb312c415d9757bac1dfbc51ad70
+signer=Developer ID Application: GitHub (VEKTX9H2N7)
+install_dir=/Users/hermes/.local/opt/gh/v2.108.0
+binary=/Users/hermes/.local/opt/gh/v2.108.0/bin/gh
+symlink=/Users/hermes/.local/bin/gh
+installed=2026-12-28
