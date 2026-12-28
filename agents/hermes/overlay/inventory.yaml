@@ -45,7 +45,7 @@ plugins:
     openrouter: disabled
     photon-platform: disabled
     raft-platform: disabled
-    security-guidance: not enabled
+    security-guidance: enabled
     self-hosted: disabled
     session-token: enabled
     signal-platform: disabled

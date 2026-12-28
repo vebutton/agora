@@ -262,6 +262,10 @@ sequence). Never `hermes update`: the marker refuses it and it can't target a pi
   transcripts. The Webapp's Chats list shows only Webapp-started chats (others only via search) and condenses tool
   activity. Neither shows OpenCode's own session; the skill's step 5 summary puts OpenCode's tool calls into Hermes's
   report for that reason.
+- **`security-guidance` plugin** (enabled 2026-12-27, warn mode): appends a warning to Hermes's own `write_file`/`patch`/
+  `skill_manage` results when content matches one of 25 patterns; `.md/.txt/.json/.yaml` are skipped, so prompt files
+  never trip it, and OpenCode's edits never pass through it. Tested: `eval(` in a `.py` write came back with the
+  `eval_injection` warning. Never set `SECURITY_GUIDANCE_BLOCK`.
 - **Webapp quirk (upstream):** machines and remote gateways share one registry, so every open Webapp tab dials `coder-local`
   as a secondary gateway every 3–4 s (`apps/desktop/src/store/gateway.ts`), logging "Gateway relay socket to coder-local
   refused before dialing: Hermes is not installed on the remote host". That error doesn't park the retry. Each attempt is a

@@ -50,7 +50,7 @@
 
 ### PIPE — Track 2: Coding pipeline
 - [x] T-PIPE-01 Operator creates the non-admin `coder` account. Install OpenCode native, pinned, with `agents/opencode/overlay/` (resolved 2026-12-18: `coder` account verified 13/13; OpenCode v2.6.4 pinned by binary sha256, self-update locked; overlay: oMLX the only provider via user + root-owned system policies; smoke test 10/10; `agents/opencode/verify.sh` 17/17)
-- [ ] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback)
+- [x] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback) (resolved 2026-12-27: SSH machine `coder-local` + own `agora-opencode` skill, git handoff via bare clone; e2e and reboot tests pass)
 - [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
 - [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)
 - [ ] T-PIPE-05 Pipeline smoke test with a dummy Plane ticket
@@ -86,8 +86,8 @@
   image backends. `ddgs` isn't installed, so `web` uses the keyless ring (exa, parallel, firecrawl, keenable:
   anonymous public tiers, queries leave the tailnet; operator accepted 2026-12-16). Plugin changes reach the
   running gateway's platform adapters only at its next restart (all disabled ones are unconfigured anyway).
-  **Open, small:** `security-guidance` left off pending the operator's call. It only scans Hermes's own
-  `write_file`/`patch`, not OpenCode's edits, so its value depends on T-PIPE-02's design.
+  **Resolved 2026-12-27 (operator):** `security-guidance` enabled in warn mode (never block). It only scans Hermes's
+  own `write_file`/`patch`/`skill_manage`, not OpenCode's edits; the referee scans task diffs instead (T-PIPE-05).
   `ntfy-platform` kept but inert: it is two-way (topic messages become Hermes turns), so on public ntfy.sh it
   needs a private topic + read token, or a self-hosted server, before it is configured.
 - **T-HERMES-08 (closed 2026-12-26):** checkout + Hermes's own completion tail (`source_completion.py
@@ -120,7 +120,7 @@
     referee re-ran `swift test` on golden tests, all messages from `omlx`). Details in `agents/opencode/notes.md`.
   - 2026-12-18: `agents/opencode/verify.sh`: 17 checks (pin, signer, symlink, overlay hashes, system policies owner/content,
     update lock, key presence, only model `omlx/agora-main`, no service running). 17/17 PASS. Closed.
-- [ ] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback)
+- [x] T-PIPE-02 Decide and implement how Hermes starts OpenCode (`opencode serve` first, SSH fallback) (resolved 2026-12-27: SSH machine `coder-local` + own `agora-opencode` skill, git handoff via bare clone; e2e and reboot tests pass)
   - 2026-12-26: research answer received (digest `docs/research-answers.md` → "T-PIPE-02 follow-up"): **option C**,
     Hermes v1.1's own SSH machines (`hermes machines add coder-local coder@localhost`), OpenCode run as `coder` per call,
     referee as `coder`, Hermes fetches the branch over git+SSH and pushes the tested SHA. Needs Hermes ≥ v1.1 (done).
@@ -171,7 +171,8 @@
   - 2026-12-27: **reboot test passed.** Operator rebooted and unlocked FileVault, nobody logged in. At 42 s uptime: Hermes
     verify OK (daemon running, live hop to `coder`), endpoint check OK (first completion 21 s, cold model), OpenCode verify
     19/19. A cron job created after the reboot ran the full end-to-end again (SMOKE-2, ~80 s): referee 7/7, tip = tested
-    SHA `709399b`. **Left for T-PIPE-02:** only the `security-guidance` plugin decision.
+    SHA `709399b`. Then `security-guidance` enabled in warn mode (tested: a write containing `eval(` got the
+    warning back). **T-PIPE-02 closed.**
   - 2026-12-26 (earlier): **waiting on research.** Operator: use Hermes's own mechanism for driving coding agents rather than a
     custom one (an SSH dispatcher was proposed and rejected); LaunchDaemon effort is not a factor. Hermes ships an optional
     `opencode` skill (terminal/process tools, `--attach`) that assumes same-account execution. Brief for Sage
@@ -183,6 +184,12 @@
   - Referee gates on the tests at the exact SHA, run as `coder`. Add a **provenance metric** (decision 2026-12-27): for each
     task, compare the files changed in its commits with the edits in OpenCode's session record and record who wrote them
     (OpenCode / Hermes / mixed). Report it, don't fail on it.
+  - **Security-pattern scan of the task diff** (decision 2026-12-27): run the `security-guidance` plugin's rule set
+    (25 rules, Apache-2.0, `plugins/security-guidance/patterns.py` in the Hermes checkout) over the lines each task adds,
+    as `coder`, and put matches in the PR body. Report, don't fail (the rules have a real false-positive rate). Vendor
+    the patterns with their licence/NOTICE, or read them from the pinned checkout; decide when building.
+  - Stand-in referee from T-PIPE-02's e2e run: `agents/opencode/smoke-test/referee.sh` (diff scope vs base, golden
+    tests restored, `swift test` in its own worktree at the exact SHA, prints `TESTED <sha>`). Generalise from it.
 - [ ] T-PIPE-06 First real workload ticket → PR → Discord update (closes v1 together with T-HERMES-09)
   - With v1: a shareable **"how it works"** write-up of the whole pipeline (operator 2026-12-27: memory of how the pieces fit
     fades). Must include the git handoff and *why* it's a bare clone (`agents/hermes/notes.md` → "Git handoff"), plus the

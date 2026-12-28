@@ -118,7 +118,10 @@ memory:
   user_profile_enabled: false   # operator preferences live in overlay files, not USER.md
 
 plugins:
-  enabled: []
+  enabled:
+    # Warn mode only (never SECURITY_GUIDANCE_BLOCK): flags dangerous patterns in Hermes's own write_file/patch/
+    # skill_manage. It never sees OpenCode's edits; the referee scans task diffs (T-PIPE-05). Operator 2026-12-27.
+    - security-guidance
   disabled:                     # disabled, not uninstalled (a reinstall brings them back)
     # installer defaults
     - google

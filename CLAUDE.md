@@ -90,7 +90,9 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
   and Discord. Together with Track 1's practice upgrade, this completes the v1
   definition of done.
 - **Status:** In progress. T-PIPE-01 done (2026-12-18): `coder` account, OpenCode v2.6.4 pinned and update-locked,
-  oMLX-only overlay, smoke test and verify pass. Next: T-PIPE-02 (how Hermes starts OpenCode), chosen 2026-12-23.
+  oMLX-only overlay, smoke test and verify pass. T-PIPE-02 done (2026-12-27): Hermes drives OpenCode over the SSH
+  machine `coder-local` with the `agora-opencode` skill; git handoff via a bare clone; e2e and reboot tests pass.
+  Next: T-PIPE-04 token-free pieces (D22 identity, `Assisted-by` trailer, referee trailer check).
 - **Depends on:** Track 1. It may build on the Hermes install, but Track 1 must not be built
   to depend on anything here.
 
@@ -140,7 +142,7 @@ oMLX the only provider via user + root-owned system policies, thinking on, globa
 - The repo is **public**: host-specific overlay values go in gitignored `overlay/config.local.yaml`.
 - Never click the Webapp's "Update available" (its own git-fetch check; the marker refuses it anyway).
 - `code_execution` stays enabled (operator decision; notes.md → "Scripting to keep context small").
-- Open small decision: `security-guidance` plugin (off), revisit at T-PIPE-02.
+- `security-guidance` plugin: on, warn mode only (2026-12-27). The referee scans task diffs (T-PIPE-05).
 - OpenCode: never run `opencode upgrade`; call it by full path (`~coder/.local/opt/opencode/v2.6.4/opencode`).
   `coder` reuses Hermes's oMLX key for now (separate keys: TODO Unscheduled). Unattended runs (`--auto`) have
   default allow-all permissions until T-PIPE-03.
