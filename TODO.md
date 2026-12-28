@@ -197,6 +197,11 @@
     `GITHUB_TOKEN` from commands by design, so env passthrough can't work). Logged in from the `.env` token into gh's
     file store, `gh auth setup-git`; verify checks it (`GH` lines). Tested from cron. Next: push by SHA from the bare
     copy + PR via the `github` skill on agora-sandbox (and a refused push to `main`); our skill: never merge.
+  - 2026-12-28: **admin bypass off on `agora-sandbox` `main`** (`enforce_admins` on, operator go-ahead). Rules now also
+    bind the operator (and Claude via the operator's login): no direct push, force-push or delete; PR merges unchanged
+    (0 approvals, no checks). It does not stop the token merging a PR: "Hermes never merges" is a skill rule, not
+    GitHub-enforceable (a required approval would block the operator too, as PR author). Apply the same to each
+    project repo when it's added to the PAT.
 - [ ] T-PIPE-05 Pipeline smoke test with a dummy Plane ticket
   - Referee gates on the tests at the exact SHA, run as `coder`. Add a **provenance metric** (decision 2026-12-27): for each
     task, compare the files changed in its commits with the edits in OpenCode's session record and record who wrote them
