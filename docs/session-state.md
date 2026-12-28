@@ -227,3 +227,19 @@ operator's fork only. Built: `coder` git identity (gitignored `agents/opencode/o
 confirmed in `server.log`), skill v0.4.0, verify 22/22, e2e SMOKE-3 passed (`bb6e122`).
 
 **Memories banked:** record-the-why (design reasoning goes in notes for the how-it-works doc).
+
+## 2026-12-28 — Session 5 (cont.): GitHub round trip
+
+**T-PIPE-04 GitHub side:** operator's fine-grained PAT (agora-sandbox only, expires 2027-12-28) in
+`~hermes/.hermes/.env`, probed with requests that create nothing. Hermes strips `GITHUB_TOKEN` from every command
+(Tier-1), so the native route is `gh` (v2.108.0 pinned for `hermes`, lock `agents/hermes/tools/gh.lock`) logged in from
+the file into gh's file store plus `gh auth setup-git`; Hermes verify checks it. `enforce_admins` on for agora-sandbox
+`main`. Skill v0.5.0: push the tested SHA by name, PR via `gh pr create`, never merge/push `main`/force-push.
+`agora-attribute` now incremental. SBX-1 round trip opened PR #2; my protection test then merged it (pushing a PR's
+head to `main` is a command-line merge); a commit in no PR is refused (GH006).
+
+**Rules banked:** native-first (CLAUDE.md, from Sage): check what Hermes/OpenCode ship before building plumbing.
+Never pass a token in argv, `git -c credential.helper=…` included (operator rejected it).
+
+**Next agreed:** operator creates the first workload's repo (public) and adds it to the PAT → Claude sets
+`enforce_admins` → first workload task the SBX-1 way → Plane → Discord. Private-repo access only if needed.

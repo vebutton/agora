@@ -208,6 +208,10 @@
     public repos from GitHub without credentials. Protection: a commit in no PR is refused; pushing a PR's head to
     `main` merges it (my test merged PR #2 that way). Open: private repos (`coder` can't clone without a token);
     sandbox reset (the fixture task is now done on `main`); Plane and Discord.
+  - 2026-12-28: **next order agreed** (operator): the operator creates the first workload's repo (**public**) and adds it
+    to the PAT; Claude sets `enforce_admins` on its `main` and reads its protection; first workload task the SBX-1 way;
+    then Plane intake/status, then Discord. Private-repo access only if a workload goes private. `coder` has Xcode 27.3
+    (`xcodebuild` works) for the menu bar app.
 - [ ] T-PIPE-05 Pipeline smoke test with a dummy Plane ticket
   - Referee gates on the tests at the exact SHA, run as `coder`. Add a **provenance metric** (decision 2026-12-27): for each
     task, compare the files changed in its commits with the edits in OpenCode's session record and record who wrote them
