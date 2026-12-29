@@ -220,8 +220,8 @@
     handed over by hand, word for word; one OpenCode run, referee `TESTED`, ~4 min from pickup to PR (`agents/hermes/notes.md` →
     "First workload ticket"). Next: Plane intake + status, then Discord.
   - 2026-12-28 (night): **D23, try and report.** Skills `agora-plane` v0.1.0 (new) and `agora-opencode` v0.7.0 (unmerged base branches,
-    draft PRs) applied on `hermes`; neither change has been run yet. Left for Plane: (1) the LLM host can't resolve the
-    VPS's tailnet name (operator: `tailscale dns status`); (2) Plane user + token for Hermes and the MCP server details (asked the
+    draft PRs) applied on `hermes`; neither change has been run yet. Left for Plane: (1) ~~LLM host can't see the
+    VPS~~ fixed 2026-12-28: a tailnet policy rule was missing; now 443 only, tested from `hermes`; (2) Plane user + token for Hermes and the MCP server details (asked the
     Plane-host project); (3) token via the vault, `mcp_servers.plane` in the overlay with a tools `include` list; (4) one supervised
     run, then the 5-minute cron job (check that a fire is skipped while the last one still runs). Stacked PRs: each workload repo
     needs "delete head branches on merge" on, and merge commits, not squash (operator decision pending).
