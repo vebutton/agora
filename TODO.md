@@ -225,6 +225,9 @@
     Plane-host project); (3) token via the vault, `mcp_servers.plane` in the overlay with a tools `include` list; (4) one supervised
     run, then the 5-minute cron job (check that a fire is skipped while the last one still runs). Stacked PRs: each workload repo
     needs "delete head branches on merge" on, and merge commits, not squash (operator decision pending).
+  - 2026-12-29: **Hermes is connected to Plane** (own user and token, native MCP client, 5 tools). D24 agreed: who owns what in
+    Plane. Skill `agora-plane` v0.2.1. First supervised run brought VOL-6's record up to date (now Done; its PR is merged).
+    `Draft` = not ready, matched by name. Left: a supervised build through Plane (A2, VOL-7), then the 5-minute cron job.
 - [ ] T-PIPE-05 Pipeline smoke test with a dummy Plane ticket
   - Referee gates on the tests at the exact SHA, run as `coder`. Add a **provenance metric** (decision 2026-12-27): for each
     task, compare the files changed in its commits with the edits in OpenCode's session record and record who wrote them

@@ -419,3 +419,18 @@ non-coding work too.
 - Cross-check with the research project (Q-A2/A4/A6 + Q-A5 practice).
 - What `hermes update` does after `git pull` (env rebuild step), for a pinned upgrade.
 - Exact `state.db` path; LNP and keychain behaviour under a LaunchDaemon.
+
+## Plane connection (T-PIPE-04, 2026-12-29)
+
+- Hermes's own Plane user and token (`PLANE_API_KEY`, vault → push-env). Native MCP client, `mcp_servers.plane` in the
+  overlay: bare `uvx` resolves to Hermes's managed uv, so nothing was installed. Address, workspace and project ids are in
+  gitignored files (`config.local.yaml`, `skills/agora-plane/references/projects.md`; both have an `.example`).
+- `hermes mcp test plane` lists every tool the server has. The `include` list only applies at load: check the log line
+  `registered 5 tool(s)` in `~/.hermes/logs/agent.log`. Tool names have two underscores: `mcp__plane__workitem`.
+- A new server needs a gateway restart (SIGUSR1). The overlay merge never removes a key, so a key dropped from the overlay
+  must also be taken off the host by hand (done once, for the deprecated `connect_timeout`).
+- **First supervised run:** the record of the first workload ticket, built before Hermes had access. About two minutes.
+  Assignee, In Progress, link, comment and Done, all as the `hermes` user, checked in Plane's history. No other item touched.
+- **Hermes edited its own skill** during that run (lessons learned), which shows up as overlay drift. Useful parts were moved
+  into the repo; rule 7 now says to report suggestions instead. Run `plan` before `apply`, or such an edit is overwritten unseen.
+- It mistyped the GitHub owner name once and recovered; the skill now has it check the name first.

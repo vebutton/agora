@@ -64,6 +64,25 @@ webapp:
   host: "127.0.0.1"
   port: 9120
 
+# --- Plane: the ticket system (T-PIPE-04, D23/D24) -----------------------------
+# Hermes's native MCP client runs Plane's own server as a child process. A bare `uvx` resolves to
+# Hermes's managed uv, so nothing extra is installed. Version as run by the Plane host's project;
+# --exclude-newer freezes its dependencies too. The token is the `hermes` Plane user's, from
+# ~/.hermes/.env (vault, push-env). Address and workspace: config.local.yaml.
+# The include list keeps out `project` (a member can archive a project) and everything unused.
+# It can't block delete, which is an action inside `workitem`: the skill forbids it, and Plane lets
+# this user delete only what it created.
+mcp_servers:
+  plane:
+    command: "uvx"
+    args: ["--exclude-newer", "2026-12-29T00:00:00Z", "plane-mcp-server@0.3.7", "stdio"]
+    env:
+      PLANE_API_KEY: "${PLANE_API_KEY}"
+    tools:
+      include: [workitem, workitem_comment, workitem_link, workitem_activity, state]
+      prompts: false
+      resources: false
+
 # --- Behaviour must not drift outside the repo --------------------------------
 curator:
   enabled: false                # would prune/archive skills on a timer

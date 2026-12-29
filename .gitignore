@@ -50,3 +50,5 @@ temp/
 
 # Host-specific overlay values (tailnet hostname etc.): the repo is public
 agents/*/overlay/config.local.yaml
+# Which projects Hermes works on (Plane ids, names)
+agents/hermes/overlay/skills/agora-plane/references/projects.md
