@@ -214,7 +214,7 @@
     (`xcodebuild` works) for the menu bar app.
   - 2026-12-28 (later): **ready for the first workload task on the `coder` side.** Its repo checked (public, protection as the
     sandbox, PAT accepted). `agora-referee` and `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` deployed, verify 24/24, real OpenCode
-    run from an empty repo passes. Left: apply skill v0.6.0 on `hermes` (operator go-ahead). Plane intake: take only `Todo`
+    run from an empty repo passes. Skill v0.6.0 applied on `hermes`, verify OK; not yet exercised through Hermes. Plane intake: take only `Todo`
     items (`Backlog` = draft); a dependency counts as met when its PR is merged; `In Progress` at pickup, `Done` = merged.
 - [ ] T-PIPE-05 Pipeline smoke test with a dummy Plane ticket
   - Referee gates on the tests at the exact SHA, run as `coder`. Add a **provenance metric** (decision 2026-12-27): for each
