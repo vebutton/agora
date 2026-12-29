@@ -29,7 +29,7 @@ Thumbs.db
 .claude/settings.local.json
 
 # Project-specific local-only directories — never commit
-# (customer/sample docs in collateral/; generated drafts in output/)
+# (collateral/ = input to Claude only; output/ = what Claude writes for the operator or others)
 collateral/
 output/
 

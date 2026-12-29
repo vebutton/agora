@@ -72,6 +72,8 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
   the native mechanism can't work. Why: custom plumbing is code the operator has to maintain beside the vendor's, and
   it has happened repeatedly (session state; `gh` → raw API and a hand-rolled git credential helper).
 - Ask rather than assume when something is ambiguous. Batch questions.
+- **`collateral/` is input to Claude only.** Never write there, or in `temp/` (operator scratchpad). What Claude writes for the
+  operator or others goes in `output/` (gitignored: drafts, replies, briefs) or `docs/` (committed, generic).
 - Treat research-project answers as input. Note which are tested findings and which are
   opinion, and verify version and port details live at install time.
 

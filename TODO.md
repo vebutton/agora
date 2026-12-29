@@ -176,7 +176,7 @@
   - 2026-12-26 (earlier): **waiting on research.** Operator: use Hermes's own mechanism for driving coding agents rather than a
     custom one (an SSH dispatcher was proposed and rejected); LaunchDaemon effort is not a factor. Hermes ships an optional
     `opencode` skill (terminal/process tools, `--attach`) that assumes same-account execution. Brief for Sage
-    (gitignored, `collateral/20261226-t-pipe-02-brief-for-sage.md`): native cross-account mechanism?
+    (gitignored, `output/20261226-t-pipe-02-brief-for-sage.md`): native cross-account mechanism?
     `--attach` execution side? serve auth handoff? branch transfer and referee location?
 - [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
 - [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)
@@ -328,7 +328,7 @@ Recurring work: no IDs, no checkboxes, tracked by last-run date.
 ## 5. Unscheduled
 Ideas that came up but aren't committed work. No ID until promoted into a track.
 - **Post the upstream issue** (operator 2026-12-27): Webapp redials an agent-only SSH machine as a secondary gateway
-  forever. Draft (gitignored): `collateral/20261227-upstream-issue-webapp-machine-redial.md`; fill in the browser line,
+  forever. Draft (gitignored): `output/20261227-upstream-issue-webapp-machine-redial.md`; fill in the browser line,
   operator reviews the final text, then file (operator or `gh issue create`). Related upstream: #134197.
 - **Find a Hermes bug-triage bot** (operator 2026-12-27, later): OpenClaw had a Discord AI you could ask about a bug
   and it would triage it. Check whether Hermes/Nous has an equivalent (Discord or elsewhere) before filing upstream issues.
