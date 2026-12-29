@@ -21,7 +21,7 @@ Why: experience with an earlier agent (OpenClaw) showed that the risk isn't fall
 on releases. The risk is that upgrades wipe local fixes. agora makes "stable and pinned"
 safe and makes every upgrade repeatable and reversible.
 
-- **Full requirements:** [docs/requirements.md](docs/requirements.md) (decisions D1–D20 are there)
+- **Full requirements:** [docs/requirements.md](docs/requirements.md) (decisions D1–D24 are there)
 - **Task register:** [TODO.md](TODO.md) is the only durable task list. Read it before
   planning any work.
 - **Internal details:** `CLAUDE.local.md` is gitignored. Read it every session. It holds
@@ -100,7 +100,8 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
   oMLX-only overlay, smoke test and verify pass. T-PIPE-02 done (2026-12-27): Hermes drives OpenCode over the SSH
   machine `coder-local` with the `agora-opencode` skill; git handoff via a bare clone; e2e and reboot tests pass.
   T-PIPE-04's D22 pieces done (2026-12-27): operator identity on `coder`, `agora-attribute` trailer step, referee check.
-  2026-12-28: PAT + `gh` for Hermes, GitHub round trip, first workload ticket built (PR open). Next: Plane connection, then Discord.
+  2026-12-28: PAT + `gh` for Hermes, GitHub round trip, first workload ticket built. 2026-12-29: Hermes connected to Plane, that ticket
+  merged and Done. Next: A2 through Plane, then the schedule, then Discord.
 - **Depends on:** Track 1. It may build on the Hermes install, but Track 1 must not be built
   to depend on anything here.
 
@@ -120,20 +121,19 @@ Date: 2026-11-30
 > Forward-looking operating context only. Archaeology lives in `docs/session-state.md`.
 > Task state lives in `TODO.md`.
 
-**Last (2026-12-28, evening):** first real workload ticket built through Hermes: VOL-6 (A1), PR #2 on the first workload's repo,
-one OpenCode run, referee `TESTED`; the ticket text was handed over by hand. `agora-referee` and the `CLAUDE.md` opt-out are on
-`coder` (verify 24/24). D23 "try and report" agreed: skills `agora-plane` v0.1.0 and `agora-opencode` v0.7.0 are applied on
-`hermes` but **not run yet**. The LLM host now reaches Plane (443 only). Detail: `docs/session-state.md`.
+**Last (2026-12-29):** **the first workload ticket is finished end to end: coded, tested, merged, and set to Done in Plane by
+Hermes** (VOL-6 / A1; the build and the Plane update were two runs). Hermes has its own Plane user and token and the native MCP
+client (5 tools). `agora-plane` v0.2.1 ran once, for that record only; `agora-opencode` v0.7.0 is **not run yet**. D24 agreed:
+who owns what in Plane. No cron job exists; Hermes doesn't pick up work by itself yet. Detail: `docs/session-state.md`.
 
 **Next session — pick up here:**
-1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md, both agents' notes. Branch `feat/t-pipe-04-first-workload` (pushed, no PR
-   yet): **check whether it's merged first**; if so, branch from `main`. Run Hermes `verify`, the endpoint check and
-   `agents/opencode/verify.sh` (24 checks). Weekly release check is overdue.
-2. **Waiting on the Plane-host project** (reply lands in `collateral/`): a Plane user + token for Hermes, and the MCP server
-   details. Then: token → vault → push-env; `mcp_servers.plane` in the Hermes overlay (native MCP client, `${VAR}` for the
-   token, tools `include` list); one supervised run; then the 5-minute cron job (check a fire is skipped while one runs).
-3. **Waiting on the operator:** review/merge PR #2 on the workload repo, then move VOL-6 to Done by hand (it's still in
-   `Todo`; no workarounds, operator 2026-12-28). A2 (VOL-7) is the intended first run through Plane.
+1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md, both agents' notes. Check that `feat/t-pipe-04-first-workload` is
+   merged, then branch from `main`. Run Hermes `verify`, the endpoint check and `agents/opencode/verify.sh` (24 checks).
+   Weekly release check is overdue.
+2. **A2 (VOL-7), supervised:** first build through Plane from pickup to PR (operator: "let's do A2 tomorrow"). One-shot cron job
+   with skills `agora-plane` and `agora-opencode`, limited to one item; it should pick VOL-7 itself. Watch the state moves in
+   Plane's history. Run overlay `plan` afterwards: Hermes edited its own skill last time (rule 7 now forbids it).
+3. If A2 goes well: the 5-minute cron job (check a fire is skipped while one runs), with the operator's go-ahead.
 4. **Ask once, not urgent:** turn on "delete head branches on merge" for the workload repo (stacked PRs need it to move to `main`;
    also merge commits, not squash).
 5. Later: Discord; T-PIPE-05 provenance metric and diff scan; `agora-referee` for Xcode projects (needed by C1); T-PIPE-03.
@@ -165,7 +165,9 @@ one OpenCode run, referee `TESTED`; the ticket text was handed over by hand. `ag
   credential.helper=…`). Rotation: vault → push-env → re-run gh login → gateway SIGUSR1. Hermes never merges, approves
   or closes PRs, never pushes `main` (skill rule; the operator merges). Pushing a PR's head SHA to `main` merges it.
 - D23: Hermes doesn't wait for approval or merges. `Todo` = do first, `Backlog` = ready enough to build; less ready items live
-  elsewhere. Tickets reach OpenCode word for word, never reworded.
+  elsewhere (`Draft`, same Plane group as `Backlog`: match states by name). Tickets reach OpenCode word for word, never reworded.
+- D24: the Plane-host project runs the service; app projects own their backlogs; agora owns how Hermes works items. Whoever does
+  the work moves the item. Don't send process instructions to other projects.
 - `coder` can't run app-hosted or UI tests (`testmanagerd` needs a desktop session); `swift test` and builds work.
 - New accounts: use the global `macos-service-account` skill (Claude writes admin commands, never runs sudo).
 

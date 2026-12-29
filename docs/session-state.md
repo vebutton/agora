@@ -268,3 +268,18 @@ VPS (polling needs nothing inbound). A3 in the workload project says "Not ready 
 
 **Tailnet:** the lookup failure looked like DNS but was a missing policy rule between the two hosts' tags (`no matching peer`). The
 tailnet's maintainer added a one-way rule for 443; tested from `hermes`.
+
+## 2026-12-29 — Session 6 (cont.): Hermes connected to Plane, first ticket Done
+
+**Result:** the first workload ticket (VOL-6 / A1) is finished: coded by OpenCode, checked by the referee, merged by the
+operator, and set to Done in Plane by Hermes. The build (2026-12-28) and the Plane update (2026-12-29) were two runs; one
+run that does both is next (A2, VOL-7).
+
+- **D24, who owns what:** three projects had begun sending each other process instructions, and agora had added to it by
+  accepting the Plane-host project's process table. One shared page now settles it (`output/`, gitignored).
+- **Connection:** `PLANE_API_KEY` via vault and push-env; `mcp_servers.plane` in the overlay with an `include` list; ids and
+  address in gitignored files. Details and gotchas: `agents/hermes/notes.md` → "Plane connection".
+- **Skill `agora-plane` v0.2.1:** states matched by name, a check for an existing pull request before any item is started,
+  `Blocked:` comments, merge counts as acceptance, no self-editing of deployed skills (Hermes had done that).
+- **Not adopted** from the Plane-host project: "an open PR doesn't count as a met dependency" (D23 says build on it).
+- **Open point:** new items in the workload project still default to `Backlog`, which means ready. That's the app project's call.
