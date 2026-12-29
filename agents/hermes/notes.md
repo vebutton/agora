@@ -315,6 +315,17 @@ sequence). Never `hermes update`: the marker refuses it and it can't target a pi
   only the operator can satisfy; not needed while the skill rule holds.
 - `~/.gitconfig` did not exist before `setup-git` (no backup needed); it now holds only the two gh helper entries.
 
+## First workload ticket (VOL-6, 2026-12-28) **[tested]**
+- Cron job `agora-vol-6`, skill v0.6.0, repo with no code. Hermes cloned it on `coder-local`, ran OpenCode once, attributed,
+  ran `agora-referee` (`TESTED 03aa287`), pushed that SHA and opened PR #2. Checked on GitHub: head = tested SHA, three files.
+- **Ticket passed word for word** (the workload project asked): the prompt file was a short pipeline note plus the item's
+  text, converted from Plane's HTML by script, and Hermes was told to use it as it is (sha256 unchanged after the run).
+  *Why:* if Hermes rewords a ticket, a bad result can't be traced to the ticket. Build Plane intake the same way.
+- OpenCode chained two commits; the first took every staged file, so the second failed and the title describes only half
+  the work. Harmless here; watch for it.
+- Hermes's report said the referee's builder-written-tests `NOTE` was "discharged" by its own reading. It isn't: that note is
+  for the human reviewer. Say so in the skill next time it changes.
+
 ## Service on macOS (affects T-HERMES-04)
 - `hermes gateway install` makes a per-user **LaunchAgent** (`ai.hermes.gateway`), so it
   doesn't start without a login. Upstream documents **no LaunchDaemon or system mode on macOS**
