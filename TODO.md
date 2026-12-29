@@ -176,7 +176,7 @@
   - 2026-12-26 (earlier): **waiting on research.** Operator: use Hermes's own mechanism for driving coding agents rather than a
     custom one (an SSH dispatcher was proposed and rejected); LaunchDaemon effort is not a factor. Hermes ships an optional
     `opencode` skill (terminal/process tools, `--attach`) that assumes same-account execution. Brief for Sage
-    (gitignored, `collateral/20261226-t-pipe-02-brief-for-sage.md`): native cross-account mechanism?
+    (gitignored, `output/20261226-t-pipe-02-brief-for-sage.md`): native cross-account mechanism?
     `--attach` execution side? serve auth handoff? branch transfer and referee location?
 - [ ] T-PIPE-03 Per-task guardrails: branch per task, time and token caps, stuck/loop detection
 - [ ] T-PIPE-04 Wire Plane (ticket intake + status), Discord (thread per ticket + alerts) and GitHub (Hermes pushes, `main` protected)
@@ -212,6 +212,22 @@
     to the PAT; Claude sets `enforce_admins` on its `main` and reads its protection; first workload task the SBX-1 way;
     then Plane intake/status, then Discord. Private-repo access only if a workload goes private. `coder` has Xcode 27.3
     (`xcodebuild` works) for the menu bar app.
+  - 2026-12-28 (later): **ready for the first workload task on the `coder` side.** Its repo checked (public, protection as the
+    sandbox, PAT accepted). `agora-referee` and `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` deployed, verify 24/24, real OpenCode
+    run from an empty repo passes. Skill v0.6.0 applied on `hermes`, verify OK. Plane intake: take only `Todo`
+    items (`Backlog` = draft); a dependency counts as met when its PR is merged; `In Progress` at pickup, `Done` = merged.
+  - 2026-12-28 (evening): **first real workload ticket built** (first workload, VOL-6, PR #2 open, operator merges). Ticket text
+    handed over by hand, word for word; one OpenCode run, referee `TESTED`, ~4 min from pickup to PR (`agents/hermes/notes.md` →
+    "First workload ticket"). Next: Plane intake + status, then Discord.
+  - 2026-12-28 (night): **D23, try and report.** Skills `agora-plane` v0.1.0 (new) and `agora-opencode` v0.7.0 (unmerged base branches,
+    draft PRs) applied on `hermes`; neither change has been run yet. Left for Plane: (1) ~~LLM host can't see the
+    VPS~~ fixed 2026-12-28: a tailnet policy rule was missing; now 443 only, tested from `hermes`; (2) Plane user + token for Hermes and the MCP server details (asked the
+    Plane-host project); (3) token via the vault, `mcp_servers.plane` in the overlay with a tools `include` list; (4) one supervised
+    run, then the 5-minute cron job (check that a fire is skipped while the last one still runs). Stacked PRs: each workload repo
+    needs "delete head branches on merge" on, and merge commits, not squash (operator decision pending).
+  - 2026-12-29: **Hermes is connected to Plane** (own user and token, native MCP client, 5 tools). D24 agreed: who owns what in
+    Plane. Skill `agora-plane` v0.2.1. First supervised run brought VOL-6's record up to date (now Done; its PR is merged).
+    `Draft` = not ready, matched by name. Left: a supervised build through Plane (A2, VOL-7), then the 5-minute cron job.
 - [ ] T-PIPE-05 Pipeline smoke test with a dummy Plane ticket
   - Referee gates on the tests at the exact SHA, run as `coder`. Add a **provenance metric** (decision 2026-12-27): for each
     task, compare the files changed in its commits with the edits in OpenCode's session record and record who wrote them
@@ -220,7 +236,7 @@
     (25 rules, Apache-2.0, `plugins/security-guidance/patterns.py` in the Hermes checkout) over the lines each task adds,
     as `coder`, and put matches in the PR body. Report, don't fail (the rules have a real false-positive rate). Vendor
     the patterns with their licence/NOTICE, or read them from the pinned checkout; decide when building.
-  - Stand-in referee from T-PIPE-02's e2e run: `agents/opencode/smoke-test/referee.sh` (diff scope vs base, golden
+  - Stand-in referee from T-PIPE-02's e2e run: replaced 2026-12-28 by `agora-referee` (`agents/opencode/notes.md` → "Referee"). It was: (diff scope vs base, golden
     tests restored, `swift test` in its own worktree at the exact SHA, prints `TESTED <sha>`). Generalise from it.
 - [ ] T-PIPE-06 First real workload ticket → PR → Discord update (closes v1 together with T-HERMES-09)
   - With v1: a shareable **"how it works"** write-up of the whole pipeline (operator 2026-12-27: memory of how the pieces fit
@@ -328,7 +344,7 @@ Recurring work: no IDs, no checkboxes, tracked by last-run date.
 ## 5. Unscheduled
 Ideas that came up but aren't committed work. No ID until promoted into a track.
 - **Post the upstream issue** (operator 2026-12-27): Webapp redials an agent-only SSH machine as a secondary gateway
-  forever. Draft (gitignored): `collateral/20261227-upstream-issue-webapp-machine-redial.md`; fill in the browser line,
+  forever. Draft (gitignored): `output/20261227-upstream-issue-webapp-machine-redial.md`; fill in the browser line,
   operator reviews the final text, then file (operator or `gh issue create`). Related upstream: #134197.
 - **Find a Hermes bug-triage bot** (operator 2026-12-27, later): OpenClaw had a Discord AI you could ask about a bug
   and it would triage it. Check whether Hermes/Nous has an equivalent (Discord or elsewhere) before filing upstream issues.

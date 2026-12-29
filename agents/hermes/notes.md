@@ -315,6 +315,17 @@ sequence). Never `hermes update`: the marker refuses it and it can't target a pi
   only the operator can satisfy; not needed while the skill rule holds.
 - `~/.gitconfig` did not exist before `setup-git` (no backup needed); it now holds only the two gh helper entries.
 
+## First workload ticket (VOL-6, 2026-12-28) **[tested]**
+- Cron job `agora-vol-6`, skill v0.6.0, repo with no code. Hermes cloned it on `coder-local`, ran OpenCode once, attributed,
+  ran `agora-referee` (`TESTED 03aa287`), pushed that SHA and opened PR #2. Checked on GitHub: head = tested SHA, three files.
+- **Ticket passed word for word** (the workload project asked): the prompt file was a short pipeline note plus the item's
+  text, converted from Plane's HTML by script, and Hermes was told to use it as it is (sha256 unchanged after the run).
+  *Why:* if Hermes rewords a ticket, a bad result can't be traced to the ticket. Build Plane intake the same way.
+- OpenCode chained two commits; the first took every staged file, so the second failed and the title describes only half
+  the work. Harmless here; watch for it.
+- Hermes's report said the referee's builder-written-tests `NOTE` was "discharged" by its own reading. It isn't: that note is
+  for the human reviewer. Say so in the skill next time it changes.
+
 ## Service on macOS (affects T-HERMES-04)
 - `hermes gateway install` makes a per-user **LaunchAgent** (`ai.hermes.gateway`), so it
   doesn't start without a login. Upstream documents **no LaunchDaemon or system mode on macOS**
@@ -408,3 +419,18 @@ non-coding work too.
 - Cross-check with the research project (Q-A2/A4/A6 + Q-A5 practice).
 - What `hermes update` does after `git pull` (env rebuild step), for a pinned upgrade.
 - Exact `state.db` path; LNP and keychain behaviour under a LaunchDaemon.
+
+## Plane connection (T-PIPE-04, 2026-12-29)
+
+- Hermes's own Plane user and token (`PLANE_API_KEY`, vault → push-env). Native MCP client, `mcp_servers.plane` in the
+  overlay: bare `uvx` resolves to Hermes's managed uv, so nothing was installed. Address, workspace and project ids are in
+  gitignored files (`config.local.yaml`, `skills/agora-plane/references/projects.md`; both have an `.example`).
+- `hermes mcp test plane` lists every tool the server has. The `include` list only applies at load: check the log line
+  `registered 5 tool(s)` in `~/.hermes/logs/agent.log`. Tool names have two underscores: `mcp__plane__workitem`.
+- A new server needs a gateway restart (SIGUSR1). The overlay merge never removes a key, so a key dropped from the overlay
+  must also be taken off the host by hand (done once, for the deprecated `connect_timeout`).
+- **First supervised run:** the record of the first workload ticket, built before Hermes had access. About two minutes.
+  Assignee, In Progress, link, comment and Done, all as the `hermes` user, checked in Plane's history. No other item touched.
+- **Hermes edited its own skill** during that run (lessons learned), which shows up as overlay drift. Useful parts were moved
+  into the repo; rule 7 now says to report suggestions instead. Run `plan` before `apply`, or such an edit is overwritten unseen.
+- It mistyped the GitHub owner name once and recovered; the skill now has it check the name first.

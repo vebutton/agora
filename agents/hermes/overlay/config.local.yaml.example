@@ -5,3 +5,9 @@ webapp:
   # The HTTPS address `tailscale serve` gives the Webapp (T-HERMES-12). Required: on a loopback
   # bind the sign-in only engages when public_url is set; without it, anyone on the tailnet gets in.
   public_url: "https://<host>.<tailnet>.ts.net"
+
+mcp_servers:
+  plane:
+    env:
+      PLANE_BASE_URL: "https://<plane host>.<tailnet>.ts.net"
+      PLANE_WORKSPACE_SLUG: "<workspace>"

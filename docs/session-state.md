@@ -243,3 +243,43 @@ Never pass a token in argv, `git -c credential.helper=…` included (operator re
 
 **Next agreed:** operator creates the first workload's repo (public) and adds it to the PAT → Claude sets
 `enforce_admins` → first workload task the SBX-1 way → Plane → Discord. Private-repo access only if needed.
+
+## 2026-12-28 — Session 6: first workload ticket, D23, Plane groundwork
+
+PR #10 (`feat/t-hermes-08-upgrade`) was already merged; new branch `feat/t-pipe-04-first-workload` from `main`.
+
+**Process:** `collateral/` is input to Claude only; Claude's replies and briefs go in `output/` (operator). Four files moved.
+
+**Workload project's questions answered** after live tests on `coder`: SwiftPM tests and menu bar app builds work, app-hosted tests
+don't (`testmanagerd` loads only in Aqua/LoginWindow sessions). Operator completed Xcode's first-launch setup.
+
+**OpenCode reads a repo's `CLAUDE.md`** when there's no `AGENTS.md`; the workload's says "no code here". Marker-word test confirmed it;
+`OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1` stops it. **`agora-referee`** replaced the stand-in, which could never pass a repo with no
+code: 13/13 good/bad commits, then a real OpenCode run on a throwaway clone (45 s, `TESTED`).
+
+**VOL-6 (A1):** cron job `agora-vol-6`, skill v0.6.0, about 4 min to PR, one run, first green test at 67 s. Checked on GitHub. Gap: Plane
+never showed In Progress, because Hermes has no Plane access. Claude knew that beforehand and should have raised it before
+starting. Operator: no workarounds, so VOL-6 wasn't fixed up by hand.
+
+**D23, try and report:** Claude's first design (Todo only, merged dependencies, stop when stuck) was too cautious; the operator wants
+Hermes to progress the project and report. `Backlog` implies ready enough to implement. Ruled out: assignment as a trigger
+(one more operator step), sharing the operator's Plane token (history couldn't show who changed what), a webhook from the
+VPS (polling needs nothing inbound). A3 in the workload project says "Not ready to build" but sat in `Backlog`; they were told.
+
+**Tailnet:** the lookup failure looked like DNS but was a missing policy rule between the two hosts' tags (`no matching peer`). The
+tailnet's maintainer added a one-way rule for 443; tested from `hermes`.
+
+## 2026-12-29 — Session 6 (cont.): Hermes connected to Plane, first ticket Done
+
+**Result:** the first workload ticket (VOL-6 / A1) is finished: coded by OpenCode, checked by the referee, merged by the
+operator, and set to Done in Plane by Hermes. The build (2026-12-28) and the Plane update (2026-12-29) were two runs; one
+run that does both is next (A2, VOL-7).
+
+- **D24, who owns what:** three projects had begun sending each other process instructions, and agora had added to it by
+  accepting the Plane-host project's process table. One shared page now settles it (`output/`, gitignored).
+- **Connection:** `PLANE_API_KEY` via vault and push-env; `mcp_servers.plane` in the overlay with an `include` list; ids and
+  address in gitignored files. Details and gotchas: `agents/hermes/notes.md` → "Plane connection".
+- **Skill `agora-plane` v0.2.1:** states matched by name, a check for an existing pull request before any item is started,
+  `Blocked:` comments, merge counts as acceptance, no self-editing of deployed skills (Hermes had done that).
+- **Not adopted** from the Plane-host project: "an open PR doesn't count as a met dependency" (D23 says build on it).
+- **Open point:** new items in the workload project still default to `Backlog`, which means ready. That's the app project's call.

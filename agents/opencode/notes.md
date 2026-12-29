@@ -140,6 +140,34 @@ no OpenCode process. 17/17 on 2026-12-18. Now 22: `agora-run-summary` and `agora
   window stops, `Signed-off-by` rejected, dirty tree refused), then an e2e from cron (SMOKE-3, below the Hermes notes'
   "End-to-end run").
 
+## Repo CLAUDE.md files (2026-12-28) **[tested]**
+- With no `AGENTS.md` in a repo, OpenCode puts the repo's `CLAUDE.md` in the model's instructions (marker-word test). The
+  first workload's says no code may be written there: it's for Claude, the planner. With its own `AGENTS.md`, a repo's
+  `CLAUDE.md` isn't loaded.
+- `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1` in `~coder/.zshenv` stops it (same test: nothing loaded). Verify checks it.
+- OpenCode can still open the file as an ordinary file, so the global `AGENTS.md` also says those rules are for another agent.
+
+## Referee (`agora-referee`, 2026-12-28) **[tested]**
+- `overlay/bin/agora-referee` → `~coder/.local/bin/`, verify-checked. Replaces the T-PIPE-02 stand-in, which rejected any
+  change to tests or `Package.swift` and anything outside `Sources/`, so it could never pass a repo that starts empty.
+- **Tests:** files that exist at base can't be modified, moved or deleted; new ones are fine and get a `NOTE`, because tests
+  written by the same model that wrote the code aren't independent proof. `Package.swift` may change, so every test listed at base must
+  still be listed at the sha (catches a dropped test target). Zero tests fails.
+- **Protected:** `CLAUDE.md`, `TODO.md`, `docs/`, `tasks/`, `.github/`. No build output.
+- Known limits: a ticket that must change an existing test fails and needs the operator's call. Runs `swift test` for every
+  Swift package; an Xcode project only gets a `NOTE`. Extend it when a ticket adds one.
+- `smoke-test/referee-test.sh`: 13 good and bad commits in throwaway repos (~40 s), 13/13.
+- **Real run from an empty repo** (VOLTEST-1, `~coder/agora/smoke/VOLTEST-1`): a clone of the first workload's repo with its
+  real `CLAUDE.md`, remote removed, a ticket-style prompt with four test cases. OpenCode took 45 s, set up the package,
+  wrote the four given cases plus one, committed; attributed, then `TESTED`. Run directly on `coder`, not through Hermes.
+
+## macOS app builds as `coder` (2026-12-28) **[tested]**
+- Work over SSH: `swift test`, `xcodebuild build` of a menu bar app (ad-hoc signed), `xcrun xctest` on a bundle with no
+  host app, reading the default output device through CoreAudio.
+- Fails: `xcodebuild test` with tests hosted in the app. `testmanagerd` has `LimitLoadToSessionType` Aqua/LoginWindow, and
+  `coder` has neither session. UI tests not tried. Possible fix, untried: keep `coder` logged in to a desktop session.
+- The operator ran `sudo xcodebuild -runFirstLaunch` (2026-12-28); `-checkFirstLaunchStatus` now returns 0.
+
 ## Open
 - AGENTS.md rules are a first cut; T-PIPE-03 adds caps and stuck detection, T-PIPE-02 the task-file contract.
 - Permissions for unattended runs (what `build` may do without asking) → T-PIPE-02/03.

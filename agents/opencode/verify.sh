@@ -17,6 +17,7 @@ version=$(get version); binary=$(get binary); bsha=$(get binary_sha256); signer=
 symlink=$(get symlink); config=$(get config)
 cfg_sha=$(sha "$here/overlay/opencode.jsonc"); agents_sha=$(sha "$here/overlay/AGENTS.md")
 summary_sha=$(sha "$here/overlay/bin/agora-run-summary"); attribute_sha=$(sha "$here/overlay/bin/agora-attribute")
+referee_sha=$(sha "$here/overlay/bin/agora-referee")
 # D22 git identity, from the gitignored overlay/config.local.yaml (personal values never in a committed file).
 localcfg="$here/overlay/config.local.yaml"
 lval() { sed -n "s/^  $1: \"\(.*\)\"\$/\1/p" "$localcfg" 2>/dev/null | head -1; }
@@ -31,8 +32,8 @@ mval() { sed -n "s/^  $1: '\(.*\)'\$/\1/p" "$machines" | head -1; }
 hkey=$(mval public_key); hopts=$(mval authorized_keys_options)
 [ -n "$hkey" ] && [ -n "$hopts" ] || { echo "FAIL  machines.yaml: public_key/authorized_keys_options not found"; exit 1; }
 
-ssh -o BatchMode=yes "$alias_" "zsh -s -- '$version' '$binary' '$bsha' '$signer' '$symlink' '$config' '$cfg_sha' '$agents_sha' '$sys_json' '$hkey' '$hopts' '$summary_sha' '$attribute_sha' '$git_name' '$git_email'" <<'REMOTE'
-version=$1 binary=$2 bsha=$3 signer=$4 symlink=$5 config=$6 cfg_sha=$7 agents_sha=$8 sys_json=$9 hkey=${10} hopts=${11} summary_sha=${12} attribute_sha=${13} git_name=${14} git_email=${15}
+ssh -o BatchMode=yes "$alias_" "zsh -s -- '$version' '$binary' '$bsha' '$signer' '$symlink' '$config' '$cfg_sha' '$agents_sha' '$sys_json' '$hkey' '$hopts' '$summary_sha' '$attribute_sha' '$git_name' '$git_email' '$referee_sha'" <<'REMOTE'
+version=$1 binary=$2 bsha=$3 signer=$4 symlink=$5 config=$6 cfg_sha=$7 agents_sha=$8 sys_json=$9 hkey=${10} hopts=${11} summary_sha=${12} attribute_sha=${13} git_name=${14} git_email=${15} referee_sha=${16}
 sysfile="/Library/Application Support/opencode/opencode.json"
 fail=0
 ok()  { printf 'PASS  %s\n' "$1"; }
@@ -57,6 +58,9 @@ rs="$HOME/.local/bin/agora-run-summary"
 ra="$HOME/.local/bin/agora-attribute"
 [ -x "$ra" ] && [ "$(sha "$ra")" = "$attribute_sha" ] && ok "agora-attribute matches overlay (executable)" \
   || bad "agora-attribute matches overlay (executable)" "missing, not executable or drift"
+rf="$HOME/.local/bin/agora-referee"
+[ -x "$rf" ] && [ "$(sha "$rf")" = "$referee_sha" ] && ok "agora-referee matches overlay (executable)" \
+  || bad "agora-referee matches overlay (executable)" "missing, not executable or drift"
 # D22: commits are authored as the operator; git must never make up an identity.
 [ "$(git config --global user.name)" = "$git_name" ] && [ "$(git config --global user.email)" = "$git_email" ] \
   && ok "git identity matches config.local.yaml (D22)" || bad "git identity matches config.local.yaml (D22)" "differs or unset"
@@ -77,6 +81,8 @@ fi
 
 # Update lock (config value is covered by the overlay hash)
 grep -q '^export OPENCODE_DISABLE_AUTOUPDATE=1' ~/.zshenv && ok "OPENCODE_DISABLE_AUTOUPDATE=1 in ~/.zshenv" || bad "OPENCODE_DISABLE_AUTOUPDATE=1 in ~/.zshenv"
+# A repo's CLAUDE.md speaks to Claude, not to OpenCode (a planning repo can say "never write code here").
+[ "${OPENCODE_DISABLE_CLAUDE_CODE_PROMPT:-}" = 1 ] && ok "OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1 exported in zsh" || bad "OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1 exported in zsh"
 [ ! -e ~/.opencode/bin/opencode ] && ok "no installer copy in ~/.opencode/bin" || bad "no installer copy in ~/.opencode/bin" "an upgrade may have run"
 
 # oMLX key: present and exported, value never printed

@@ -1,0 +1,94 @@
+#!/bin/sh
+# agora-referee: decides whether a task's commit may ship (D20). Runs ON the LLM host as coder.
+#   agora-referee <task worktree> <base commit> <sha to test>
+# Works from a repo with no code yet: tests may be given (already at base) or written by the builder in the task.
+# Fails on: dirty tree or HEAD not at <sha>; no commits; attribution (D22, agora-attribute --check); a test file that
+# existed at base modified or deleted; planning files (CLAUDE.md, TODO.md, docs/, tasks/) or .github/ touched; build
+# output committed; no Swift package; no tests; a test that existed at base missing at <sha>; `swift test` failing in any
+# package at <sha>, in the referee's own detached worktree. NOTE lines don't fail; they are for the PR's reviewer.
+# Prints "TESTED <sha>" and exits 0 only if every check passes. Deployed to ~coder/.local/bin (verify-checked).
+set -u
+[ $# -eq 3 ] || { echo "usage: agora-referee <task worktree> <base> <sha>"; exit 2; }
+wt=$1
+fail=0
+ok()   { printf 'PASS  %s\n' "$1"; }
+bad()  { printf 'FAIL  %s%s\n' "$1" "${2:+ ($2)}"; fail=1; }
+note() { printf 'NOTE  %s\n' "$1"; }
+flat() { tr '\n' ' ' | sed 's/ $//'; }
+limit=${AGORA_REFEREE_TIMEOUT:-600}
+
+cd "$wt" || { echo "FAIL  no worktree $wt"; exit 1; }
+sha=$(git rev-parse --verify -q "$3^{commit}") || { echo "FAIL  not a commit: $3"; exit 1; }
+base=$(git rev-parse --verify -q "$2^{commit}") || { echo "FAIL  not a commit: $2"; exit 1; }
+git merge-base --is-ancestor "$base" "$sha" || { echo "FAIL  base is not an ancestor of the sha"; exit 1; }
+
+[ "$(git rev-parse HEAD)" = "$sha" ] && ok "worktree HEAD is $sha" || bad "worktree HEAD is the sha" "HEAD $(git rev-parse --short HEAD)"
+[ -z "$(git status --porcelain)" ] && ok "working tree clean" || bad "working tree clean" "$(git status --porcelain | flat)"
+n=$(git rev-list --count "$base..$sha")
+[ "$n" -ge 1 ] && ok "$n commit(s) since base" || bad "commits since base" "none"
+att=$("$HOME/.local/bin/agora-attribute" --check "$wt" "$base" "$sha" 2>&1)
+[ $? -eq 0 ] && ok "attribution (D22): $(printf '%s\n' "$att" | grep -c '^PASS') checks" \
+  || bad "attribution (D22)" "$(printf '%s\n' "$att" | grep '^FAIL' | head -3 | flat)"
+
+# Scope. --no-renames: a moved test shows as deleted + added, so it can't slip through as a rename.
+d() { git -c core.quotePath=false diff --no-renames --name-only --diff-filter="$1" "$base" "$sha"; }
+tests='(^|/)Tests/|Tests?\.swift$'
+gone=$(d a | grep -E "$tests")
+[ -z "$gone" ] && ok "no existing test file modified or deleted" || bad "no existing test file modified or deleted" "$(printf '%s\n' "$gone" | flat)"
+plan=$(d '' | grep -E '^(CLAUDE\.md|TODO\.md|docs/|tasks/|\.github/)')
+[ -z "$plan" ] && ok "planning files and .github/ untouched" || bad "planning files and .github/ untouched" "$(printf '%s\n' "$plan" | flat)"
+junk=$(d d | grep -E '(^|/)(\.build|DerivedData|xcuserdata)/|\.DS_Store$')
+[ -z "$junk" ] && ok "no build output committed" || bad "no build output committed" "$(printf '%s\n' "$junk" | head -3 | flat)"
+note "files changed: $(d '' | flat)"
+new=$(d A | grep -E "$tests")
+[ -z "$new" ] || note "tests written by the builder in this task, so check them against the ticket: $(printf '%s\n' "$new" | flat)"
+git ls-tree -r --name-only "$sha" | grep -q '\.xcodeproj/' && note "an Xcode project is present; this referee runs Swift packages only and did not build it"
+
+# Tests: list at base (to spot vanished ones) and run at <sha>, side by side in separate detached worktrees.
+ref="$HOME/work/referee/$(basename "$wt")-$(git rev-parse --short "$sha")"
+mkdir -p "$HOME/work/referee"
+drop() { for w in "$ref" "$ref.base"; do git worktree remove --force "$w" 2>/dev/null; rm -rf "$w"; done; git worktree prune; }
+trap drop EXIT
+trap 'exit 1' INT TERM HUP
+drop
+pkgs() { git ls-tree -r --name-only "$1" | grep -E '(^|/)Package\.swift$' | while read -r p; do dirname "$p"; done; }
+list() {  # <worktree> <packages> <out> <log>: "<package> <test>" lines
+  : > "$3"
+  printf '%s\n' "$2" | while read -r p; do
+    [ -n "$p" ] || continue
+    names=$( cd "$1/$p" && timeout "$limit" swift test list </dev/null 2>>"$4" ) || exit 1
+    printf '%s\n' "$names" | sed -n "/^[^ ]*\.[^ ]/s|^|$p |p" >> "$3"
+  done
+}
+bp=$(pkgs "$base") sp=$(pkgs "$sha")
+if [ -z "$sp" ]; then
+  bad "a Swift package exists" "no Package.swift at the sha"
+elif git worktree add -q --detach "$ref" "$sha" 2>/dev/null && git worktree add -q --detach "$ref.base" "$base" 2>/dev/null; then
+  list "$ref.base" "$bp" "$ref.base.list" "$ref.base.log" & basepid=$!
+  rc=0; : > "$ref.log"
+  for p in $sp; do
+    echo "== swift test in $p" >> "$ref.log"
+    ( cd "$ref/$p" && timeout "$limit" swift test </dev/null ) >> "$ref.log" 2>&1 || { rc=1; bad "swift test passes in $p" "$(grep -E 'error:|failed' "$ref.log" | head -2 | flat) (log $ref.log)"; }
+  done
+  [ $rc -eq 0 ] && ok "swift test passes at $sha (packages: $(printf '%s\n' "$sp" | flat))"
+  list "$ref" "$sp" "$ref.list" "$ref.log" || bad "tests listed at the sha" "log $ref.log"
+  c=$(sort -u "$ref.list" | wc -l | tr -d ' ')
+  [ "$c" -ge 1 ] && ok "$c test(s) present" || bad "tests present" "none found"
+  if wait "$basepid"; then
+    sort -u "$ref.base.list" > "$ref.base.sorted"; sort -u "$ref.list" > "$ref.sorted"
+    b=$(wc -l < "$ref.base.sorted" | tr -d ' ')
+    lost=$(comm -23 "$ref.base.sorted" "$ref.sorted")
+    [ -z "$lost" ] && ok "every test from base still present ($b at base)" || bad "every test from base still present" "$(printf '%s\n' "$lost" | head -5 | flat)"
+  else
+    bad "tests listed at base" "log $ref.base.log"
+  fi
+  rm -f "$ref.base.list" "$ref.base.sorted" "$ref.list" "$ref.sorted"
+else
+  bad "referee worktrees" "could not create $ref"
+fi
+
+pgrep -u "$(id -u)" -f "opencode run" >/dev/null && bad "no OpenCode run left" "$(pgrep -u "$(id -u)" -fl 'opencode run' | head -1)" \
+  || ok "no OpenCode run left"
+
+[ $fail -eq 0 ] && echo "TESTED $sha" || echo "REFEREE FAILED for $sha"
+exit $fail
