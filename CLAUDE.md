@@ -136,7 +136,7 @@ SHA and opens the PR; SBX-1 round trip passed (PR #2, merged by a protection tes
    project repo), and run a first workload task the SBX-1 way (`coder` has Xcode 27.3). Reset agora-sandbox if needed.
 3. Then T-PIPE-04 Plane intake + ticket status, then Discord. Private-repo access only if a workload goes private
    (native-first: e.g. Hermes's bare copy feeding `coder`; `coder` never holds a token).
-4. T-PIPE-05: real referee (generalise `agents/opencode/smoke-test/referee.sh`), provenance metric, diff scan.
+4. T-PIPE-05: provenance metric, diff scan (`agora-referee` is in place; it runs Swift packages only, no Xcode projects).
 5. Pending small items: file the drafted Webapp upstream issue (operator approves); TODO.md duplicate PIPE sections;
    scratch/smoke artefacts on `coder`/`hermes`; T-HERMES-10 release watcher.
 

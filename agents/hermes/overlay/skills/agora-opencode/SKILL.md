@@ -1,7 +1,7 @@
 ---
 name: agora-opencode
 description: "Hand coding work to OpenCode on the coder-local machine: start, resume and report a run."
-version: 0.5.0
+version: 0.6.0
 author: agora
 license: MIT
 platforms: [macos]
@@ -20,7 +20,7 @@ afterwards and records who wrote each changed file, so a task you code yourself 
 ## Rules
 
 1. Every command for a task runs with `device="coder-local"`. Never build, test or run the application's code
-   without it: your own account holds tokens that model-written code must never reach. The one exception is step 7:
+   without it: your own account holds tokens that model-written code must never reach. The one exception is step 8:
    git commands on your own bare copy of the repository, which has no checked-out files. Never check out, build or
    run anything from it.
 2. One task at a time, one git worktree per task. Never share a worktree between tasks.
@@ -63,8 +63,10 @@ Record the base commit: `git -C ~/work/tasks/<task> rev-parse HEAD`.
 
 **2. Write the prompt to a file** (`write_file` with `device="coder-local"`), path
 `~/work/runs/<task>/<n>.prompt.md`. Include: the ticket's goal and acceptance criteria, which files or areas are in
-scope, the test command that must pass, and "commit your work on the current branch with a clear message; do not
-push". Writing it to a file avoids quoting problems in the shell command.
+scope, the ticket's test cases word for word (inputs and expected results), the test command that must pass, and
+"commit your work on the current branch with a clear message; do not push". Writing it to a file avoids quoting problems in the shell command. If the repository has no code yet, say so and
+ask for a Swift package as part of the task. If tests for the ticket don't exist, OpenCode writes them from the test
+cases, in new test files.
 
 **3. Start the run in the background:**
 
@@ -102,7 +104,7 @@ It lists each OpenCode tool call (tool, exit code, command or file), the step co
 step ended, and OpenCode's last words. A last text that announces a next step ("Running N=3.") with no tool call after
 it means OpenCode stopped part-way.
 
-If the run left new commits, set their attribution (every time, before step 6 and before the referee):
+If the run left new commits, set their attribution (every time, before the referee):
 
 ```
 terminal(device="coder-local", command="/Users/coder/.local/bin/agora-attribute ~/work/tasks/<task> <base> ~/work/runs/<task>")
@@ -113,13 +115,24 @@ It rewrites the task's commits so the author is the operator and each ends with
 SHA is now the task's commit, and the earlier SHAs no longer exist. If it ends with a `FAIL` line, the task is not
 attributed and the referee will reject it: report the failure lines; never edit commit messages or authors yourself, and never add the trailer by hand.
 
-**6. Record and report.** On the ticket (and its Discord thread), record: run number, OpenCode session id, exit code,
+**6. Run the referee** on the attributed commit:
+
+```
+terminal(device="coder-local", timeout=180, command="/Users/coder/.local/bin/agora-referee ~/work/tasks/<task> <base> <sha from ATTRIBUTED>")
+```
+
+If it may take longer than 180 seconds, run it in the background like step 3. Only a last line `TESTED <sha>` is a pass.
+On `REFEREE FAILED`, nothing goes to GitHub: give OpenCode the `FAIL` lines in a follow-up run (step 3 with `--session`),
+then attribute and referee again. Never fix the code, or argue with a check, yourself. Copy the `NOTE` lines into the
+PR body too: they tell the reviewer which tests OpenCode wrote itself.
+
+**7. Record and report.** On the ticket (and its Discord thread), record: run number, OpenCode session id, exit code,
 the attributed commit SHA (from `ATTRIBUTED`), the commit list, and the summary's tool-call list
 (include it in full in your report, so a reviewer can see what OpenCode did without opening its log). Report concrete outcomes: files
 changed, whether OpenCode says the tests passed, anything left undone. The referee's result decides whether the task
 is done, not OpenCode's own claim.
 
-**7. Hand the tested commit to GitHub** (after the referee has recorded the SHA it tested). These commands run on
+**8. Hand the tested commit to GitHub** (after the referee has recorded the SHA it tested). These commands run on
 your own account, without `device`, in your bare copy `~/work/repos/<repo>.git`. It fetches from coder-local over SSH
 (the host alias `coder-local` in your `~/.ssh/config`) and pushes to GitHub with your `gh` login (git gets its
 credentials through `gh`; nothing to set up).
@@ -147,7 +160,7 @@ terminal(command="cd ~/work/repos/<repo>.git && sha=<tested SHA> && git push -q 
 The `ls-remote` line must show the tested SHA. A push that is refused as non-fast-forward means the branch on GitHub
 has commits this task doesn't: stop and report; never force-push.
 
-**8. Open the pull request** (first handoff of a task only; later pushes update the same PR). Write the body with
+**9. Open the pull request** (first handoff of a task only; later pushes update the same PR). Write the body with
 `write_file` to `~/work/prs/<task>.md` (your account, no `device`). It must contain:
 
 - the ticket id and link, and a one-line summary of the change;

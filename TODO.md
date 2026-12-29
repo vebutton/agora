@@ -212,6 +212,10 @@
     to the PAT; Claude sets `enforce_admins` on its `main` and reads its protection; first workload task the SBX-1 way;
     then Plane intake/status, then Discord. Private-repo access only if a workload goes private. `coder` has Xcode 27.3
     (`xcodebuild` works) for the menu bar app.
+  - 2026-12-28 (later): **ready for the first workload task on the `coder` side.** Its repo checked (public, protection as the
+    sandbox, PAT accepted). `agora-referee` and `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` deployed, verify 24/24, real OpenCode
+    run from an empty repo passes. Left: apply skill v0.6.0 on `hermes` (operator go-ahead). Plane intake: take only `Todo`
+    items (`Backlog` = draft); a dependency counts as met when its PR is merged; `In Progress` at pickup, `Done` = merged.
 - [ ] T-PIPE-05 Pipeline smoke test with a dummy Plane ticket
   - Referee gates on the tests at the exact SHA, run as `coder`. Add a **provenance metric** (decision 2026-12-27): for each
     task, compare the files changed in its commits with the edits in OpenCode's session record and record who wrote them
@@ -220,7 +224,7 @@
     (25 rules, Apache-2.0, `plugins/security-guidance/patterns.py` in the Hermes checkout) over the lines each task adds,
     as `coder`, and put matches in the PR body. Report, don't fail (the rules have a real false-positive rate). Vendor
     the patterns with their licence/NOTICE, or read them from the pinned checkout; decide when building.
-  - Stand-in referee from T-PIPE-02's e2e run: `agents/opencode/smoke-test/referee.sh` (diff scope vs base, golden
+  - Stand-in referee from T-PIPE-02's e2e run: replaced 2026-12-28 by `agora-referee` (`agents/opencode/notes.md` → "Referee"). It was: (diff scope vs base, golden
     tests restored, `swift test` in its own worktree at the exact SHA, prints `TESTED <sha>`). Generalise from it.
 - [ ] T-PIPE-06 First real workload ticket → PR → Discord update (closes v1 together with T-HERMES-09)
   - With v1: a shareable **"how it works"** write-up of the whole pipeline (operator 2026-12-27: memory of how the pieces fit
