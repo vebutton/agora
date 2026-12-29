@@ -219,6 +219,12 @@
   - 2026-12-28 (evening): **first real workload ticket built** (first workload, VOL-6, PR #2 open, operator merges). Ticket text
     handed over by hand, word for word; one OpenCode run, referee `TESTED`, ~4 min from pickup to PR (`agents/hermes/notes.md` →
     "First workload ticket"). Next: Plane intake + status, then Discord.
+  - 2026-12-28 (night): **D23, try and report.** Skills `agora-plane` v0.1.0 (new) and `agora-opencode` v0.7.0 (unmerged base branches,
+    draft PRs) applied on `hermes`; neither change has been run yet. Left for Plane: (1) the LLM host can't resolve the
+    VPS's tailnet name (operator: `tailscale dns status`); (2) Plane user + token for Hermes and the MCP server details (asked the
+    Plane-host project); (3) token via the vault, `mcp_servers.plane` in the overlay with a tools `include` list; (4) one supervised
+    run, then the 5-minute cron job (check that a fire is skipped while the last one still runs). Stacked PRs: each workload repo
+    needs "delete head branches on merge" on, and merge commits, not squash (operator decision pending).
 - [ ] T-PIPE-05 Pipeline smoke test with a dummy Plane ticket
   - Referee gates on the tests at the exact SHA, run as `coder`. Add a **provenance metric** (decision 2026-12-27): for each
     task, compare the files changed in its commits with the edits in OpenCode's session record and record who wrote them

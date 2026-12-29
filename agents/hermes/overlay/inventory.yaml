@@ -5,6 +5,7 @@ skills:
   essential: [hermes-agent]     # Hermes refuses to disable it
   keep:
     - agora-opencode            # ours, shipped by the overlay (overlay/skills/)
+    - agora-plane               # ours, shipped by the overlay (overlay/skills/)
     - codebase-inspection
     - github
     - requesting-code-review

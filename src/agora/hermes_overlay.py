@@ -48,6 +48,8 @@ MANAGED_FILES = {
     "SOUL.md": ".hermes/SOUL.md",
     # agora's own skill for driving OpenCode on coder-local (T-PIPE-02); a name upstream doesn't use.
     "skills/agora-opencode/SKILL.md": ".hermes/skills/autonomous-ai-agents/agora-opencode/SKILL.md",
+    # agora's own skill for taking work from Plane and reporting back (T-PIPE-04, D23).
+    "skills/agora-plane/SKILL.md": ".hermes/skills/autonomous-ai-agents/agora-plane/SKILL.md",
     # Host alias for git fetches from coder into Hermes's bare clones (T-PIPE-02 git handoff); whole file.
     "ssh/config": ".ssh/config",
 }
