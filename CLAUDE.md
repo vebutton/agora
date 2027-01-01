@@ -101,7 +101,7 @@ reaches the LLM host over SSH via Tailscale, as the agent's own non-admin accoun
   machine `coder-local` with the `agora-opencode` skill; git handoff via a bare clone; e2e and reboot tests pass.
   T-PIPE-04's D22 pieces done (2026-12-27): operator identity on `coder`, `agora-attribute` trailer step, referee check.
   2026-12-28: PAT + `gh` for Hermes, GitHub round trip, first workload ticket built. 2026-12-29: Hermes connected to Plane, that ticket
-  merged and Done. Next: A2 through Plane, then the schedule, then Discord.
+  merged and Done. 2026-12-31: A2 built through Plane and merged. Next: the schedule, then Discord.
 - **Depends on:** Track 1. It may build on the Hermes install, but Track 1 must not be built
   to depend on anything here.
 
@@ -121,21 +121,19 @@ Date: 2026-11-30
 > Forward-looking operating context only. Archaeology lives in `docs/session-state.md`.
 > Task state lives in `TODO.md`.
 
-**Last (2026-12-29):** **the first workload ticket is finished end to end: coded, tested, merged, and set to Done in Plane by
-Hermes** (VOL-6 / A1; the build and the Plane update were two runs). Hermes has its own Plane user and token and the native MCP
-client (5 tools). `agora-plane` v0.2.1 ran once, for that record only; `agora-opencode` v0.7.0 is **not run yet**. D24 agreed:
-who owns what in Plane. No cron job exists; Hermes doesn't pick up work by itself yet. Detail: `docs/session-state.md`.
+**Last (2026-12-31):** **first build through Plane passed.** Hermes picked A2 (VOL-7) itself and opened PR #4 in under 3 minutes;
+the operator merged it. VOL-7 is still In Progress in Plane: Hermes sets it to Done on its next run. Skill `agora-opencode` v0.7.1
+applied; a wrong entry in Hermes's memory corrected. No cron job exists; Hermes doesn't pick up work by itself yet. Detail:
+`docs/session-state.md`.
 
 **Next session — pick up here:**
-1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md, both agents' notes. Check that `feat/t-pipe-04-first-workload` is
-   merged, then branch from `main`. Run Hermes `verify`, the endpoint check and `agents/opencode/verify.sh` (24 checks).
-   Weekly release check is overdue.
-2. **A2 (VOL-7), supervised:** first build through Plane from pickup to PR (operator: "let's do A2 tomorrow"). One-shot cron job
-   with skills `agora-plane` and `agora-opencode`, limited to one item; it should pick VOL-7 itself. Watch the state moves in
-   Plane's history. Run overlay `plan` afterwards: Hermes edited its own skill last time (rule 7 now forbids it).
-3. If A2 goes well: the 5-minute cron job (check a fire is skipped while one runs), with the operator's go-ahead.
-4. **Ask once, not urgent:** turn on "delete head branches on merge" for the workload repo (stacked PRs need it to move to `main`;
-   also merge commits, not squash).
+1. Cold start: re-read CLAUDE.md, CLAUDE.local.md, TODO.md, both agents' notes. Check whether `feat/t-pipe-04-plane-schedule` is
+   merged; if not, keep working on it. Run Hermes `verify`, the endpoint check and `agents/opencode/verify.sh`.
+   Weekly release check is due around 2027-01-02.
+2. **The 5-minute cron job**, with the operator's go-ahead. Its first run should set VOL-7 to Done and may start B1 (pad view).
+   Overlap is checked: a job doesn't start while it is still running.
+3. After runs: overlay `plan`, and read `~hermes/.hermes/memories/MEMORY.md` (it isn't in the overlay; it held a wrong lesson).
+4. Still untested in the skill: building on an unmerged PR, and the draft PR after three failures.
 5. Later: Discord; T-PIPE-05 provenance metric and diff scan; `agora-referee` for Xcode projects (needed by C1); T-PIPE-03.
 6. Pending small items: file the drafted Webapp upstream issue (operator approves); TODO.md duplicate PIPE sections;
    scratch/smoke artefacts on `coder`/`hermes`; T-HERMES-10 release watcher.

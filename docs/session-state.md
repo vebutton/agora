@@ -283,3 +283,14 @@ run that does both is next (A2, VOL-7).
   `Blocked:` comments, merge counts as acceptance, no self-editing of deployed skills (Hermes had done that).
 - **Not adopted** from the Plane-host project: "an open PR doesn't count as a met dependency" (D23 says build on it).
 - **Open point:** new items in the workload project still default to `Backlog`, which means ready. That's the app project's call.
+
+## 2026-12-31 — Session 7: first build through Plane
+
+**Result:** A2 (VOL-7) went from Plane pickup to PR #4 in one unattended run, and the operator merged it. Plane still says In
+Progress: Hermes moves it to Done on its next run. Health checks passed beforehand.
+
+- **Wrong lesson in Hermes's memory:** it left `device` out of `write_file`, blamed the tool and saved a workaround. Fixed in the
+  skill (v0.7.1) and in its memory. Details: `agents/hermes/notes.md` → "First build through Plane".
+- **Overlap check done:** a slot that came due during the run didn't start a second one.
+- "Delete head branches on merge" is on for the workload repo.
+- Next: the 5-minute cron job, with the operator's go-ahead (T-PIPE-04).

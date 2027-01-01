@@ -326,6 +326,19 @@ sequence). Never `hermes update`: the marker refuses it and it can't target a pi
 - Hermes's report said the referee's builder-written-tests `NOTE` was "discharged" by its own reading. It isn't: that note is
   for the human reviewer. Say so in the skill next time it changes.
 
+## First build through Plane (VOL-7, 2026-12-31) **[tested]**
+- One-time cron job with skills `agora-plane` v0.2.1 and `agora-opencode` v0.7.0; the prompt didn't name the item. Hermes
+  chose VOL-7, set itself as assignee and In Progress before any code, ran OpenCode once, and opened PR #4 in under 3 minutes.
+  Checked on GitHub and in Plane: head = tested SHA (`e2a5ae8`, 22 tests), two files, no other item touched, no overlay drift.
+- **A job doesn't overlap itself:** `hermes cron create 1m` means *every* minute (`--repeat 1` limits it to one run). The next
+  slot came due during the run and no second execution started. The job removed itself afterwards.
+- **`write_file` needs `device="coder-local"`.** Hermes left it out twice, got `Permission denied`, used `scp` instead, and saved
+  "write_file (device) fails" to its memory. The tool is fine: every earlier call with `device` worked. Skill v0.7.1 shows the
+  exact call, and the memory entry was corrected by hand (`~hermes/.hermes/memories/MEMORY.md`).
+  *Why it matters:* Hermes's memory loads in every session and isn't in the overlay, so verify doesn't see it. Read it after runs.
+- Also in v0.7.1: the wait tool is `process_manage`, not `process`; no Plane link in PR bodies (internal address, public repo).
+- Not exercised yet: building on an unmerged PR, and the draft PR after three failures.
+
 ## Service on macOS (affects T-HERMES-04)
 - `hermes gateway install` makes a per-user **LaunchAgent** (`ai.hermes.gateway`), so it
   doesn't start without a login. Upstream documents **no LaunchDaemon or system mode on macOS**

@@ -1,7 +1,7 @@
 ---
 name: agora-opencode
 description: "Hand coding work to OpenCode on the coder-local machine: start, resume and report a run."
-version: 0.7.0
+version: 0.7.1
 author: agora
 license: MIT
 platforms: [macos]
@@ -67,8 +67,14 @@ terminal(device="coder-local", command="cd ~/work/repos/<repo> && git fetch -q o
 
 Record the base commit: `git -C ~/work/tasks/<task> rev-parse HEAD`.
 
-**2. Write the prompt to a file** (`write_file` with `device="coder-local"`), path
-`~/work/runs/<task>/<n>.prompt.md`. Include: the ticket's goal and acceptance criteria, which files or areas are in
+**2. Write the prompt to a file** on coder-local:
+
+```
+write_file(device="coder-local", path="~/work/runs/<task>/<n>.prompt.md", content="...")
+```
+
+`device` is required here. Without it the write runs as your own account and fails with `Permission denied` under
+`/Users/coder`: add `device` and repeat the call; don't copy the file over with `scp`. Include: the ticket's goal and acceptance criteria, which files or areas are in
 scope, the ticket's test cases word for word (inputs and expected results), the test command that must pass, and
 "commit your work on the current branch with a clear message; do not push". Writing it to a file avoids quoting problems in the shell command. If the repository has no code yet, say so and
 ask for a Swift package as part of the task. If tests for the ticket don't exist, OpenCode writes them from the test
@@ -87,7 +93,8 @@ OpenCode continues the same conversation. Get the id from step 5 of the earlier 
 Optional first pass for a large or unclear ticket: the same command with `--agent plan` asks OpenCode for a plan
 without editing files. Read it, adjust the prompt, then run without `--agent plan`.
 
-**4. Wait for it to finish.** Use `process(action="wait", timeout=180)` repeatedly until it exits. Between waits
+**4. Wait for it to finish.** Use `process_manage(action="wait", session_id="<from step 3>", timeout=180)` repeatedly
+until it exits. In a cron job this is the only way: notifications don't arrive there, and `execute_code` is blocked. Between waits
 you may report progress from the tail of the `.jsonl` file. If your process handle is lost (for example after a
 restart), the run files on coder-local still hold the result: the `.rc` file appears when the run ends.
 
@@ -173,7 +180,7 @@ has commits this task doesn't: stop and report; never force-push.
 **9. Open the pull request** (first handoff of a task only; later pushes update the same PR). Write the body with
 `write_file` to `~/work/prs/<task>.md` (your account, no `device`). It must contain:
 
-- the ticket id and link, and a one-line summary of the change;
+- the ticket id and name (no Plane link: its address is internal), and a one-line summary of the change;
 - `Unattended run`: coded by OpenCode on coder-local, tested and pushed by you;
 - the model (the `Assisted-by` value from step 5), the OpenCode session id(s), and the run count;
 - the tested SHA and the referee's full output;
